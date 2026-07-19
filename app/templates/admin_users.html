@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة المستخدمين - نظام الدعم الفني{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- قائمة المستخدمين الحالية -->
+    <div class="col-lg-8 mb-4">
+        <div class="card p-4 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+                <div>
+                    <h3 class="fw-bold text-cairo text-dark"><i class="bi bi-people-fill text-primary me-2"></i> إدارة مستخدمي النظام</h3>
+                    <p class="text-muted small mb-0">عرض وتعديل وتعيين المدير المباشر لكافة الموظفين في النظام</p>
+                </div>
+                <span class="badge bg-primary fs-6 px-3 py-2">{{ users|length }} مستخدم</span>
+            </div>
+
+            {% if error %}
+            <div class="alert alert-danger d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            {% if success %}
+            <div class="alert alert-success d-flex align-items-center" role="alert">
+                <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                <div>{{ success }}</div>
+            </div>
+            {% endif %}
+
+            <!-- شريط البحث والفلاتر -->
+            <div class="card p-3 mb-4 bg-light border border-light-subtle rounded shadow-sm">
+                <form method="GET" action="/auth/admin/users" class="row g-2 align-items-center">
+                    <!-- حقل البحث -->
+                    <div class="col-md-4">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text" name="search" class="form-control" placeholder="بحث بالاسم أو اسم المستخدم..." value="{{ search_query }}">
+                        </div>
+                    </div>
+                    
+                    <!-- فلتر القسم -->
+                    <div class="col-md-2">
+                        <select name="department" class="form-select form-select-sm">
+                            <option value="all" {% if selected_department == 'all' %}selected{% endif %}>كل الأقسام</option>
+                            <option value="المالية" {% if selected_department == 'المالية' %}selected{% endif %}>المالية</option>
+                            <option value="الموارد البشرية" {% if selected_department == 'الموارد البشرية' %}selected{% endif %}>الموارد البشرية</option>
+                            <option value="المبيعات" {% if selected_department == 'المبيعات' %}selected{% endif %}>المبيعات</option>
+                            <option value="المشتريات" {% if selected_department == 'المشتريات' %}selected{% endif %}>المشتريات</option>
+                            <option value="تقنية المعلومات" {% if selected_department == 'تقنية المعلومات' %}selected{% endif %}>تقنية المعلومات</option>
+                            <option value="الإدارة العامة" {% if selected_department == 'الإدارة العامة' %}selected{% endif %}>الإدارة العامة</option>
+                        </select>
+                    </div>
+
+                    <!-- فلتر الصلاحيات -->
+                    <div class="col-md-2">
+                        <select name="role" class="form-select form-select-sm">
+                            <option value="all" {% if selected_role == 'all' %}selected{% endif %}>كل الصلاحيات</option>
+                            <option value="User" {% if selected_role == 'User' %}selected{% endif %}>User (موظف)</option>
+                            <option value="Manager" {% if selected_role == 'Manager' %}selected{% endif %}>Manager (مدير)</option>
+                            <option value="IT Support" {% if selected_role == 'IT Support' %}selected{% endif %}>IT Support (دعم فني)</option>
+                            <option value="Admin" {% if selected_role == 'Admin' %}selected{% endif %}>Admin (مدير نظام)</option>
+                        </select>
+                    </div>
+
+                    <!-- فلتر الحالة -->
+                    <div class="col-md-2">
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="all" {% if selected_status == 'all' %}selected{% endif %}>كل الحالات</option>
+                            <option value="active" {% if selected_status == 'active' %}selected{% endif %}>النشطة فقط</option>
+                            <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>المعطلة فقط</option>
+                        </select>
+                    </div>
+
+                    <!-- أزرار التصفية -->
+                    <div class="col-md-2 d-flex gap-1">
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill fw-bold"><i class="bi bi-funnel"></i> تصفية</button>
+                        <a href="/auth/admin/users" class="btn btn-outline-secondary btn-sm" title="تصفير الفلاتر"><i class="bi bi-arrow-counterclockwise"></i></a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="fw-bold text-dark">الاسم الكامل</th>
+                            <th scope="col" class="fw-bold text-dark">اسم المستخدم</th>
+                            <th scope="col" class="fw-bold text-dark">القسم</th>
+                            <th scope="col" class="fw-bold text-dark">الصلاحية</th>
+                            <th scope="col" class="fw-bold text-dark">المدير المباشر</th>
+                            <th scope="col" class="fw-bold text-dark text-center">الحالة</th>
+                            <th scope="col" class="fw-bold text-dark text-center" style="width: 200px;">العمليات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if users|length == 0 %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                <i class="bi bi-people fs-2 d-block mb-2"></i>
+                                لم يتم العثور على مستخدمين يطابقون خيارات البحث الحالية.
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% for u in users %}
+                        <tr class="{% if not u.is_active %}table-light text-muted{% endif %}">
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center text-white text-uppercase" style="width: 32px; height: 32px; font-weight: bold; font-size: 0.85rem; background-color: {% if u.is_active %}#475569{% else %}#94a3b8{% endif %} !important;">
+                                        {{ u.full_name[0] if u.full_name else 'U' }}
+                                    </div>
+                                    <div>
+                                        <span class="fw-bold {% if u.is_active %}text-dark{% else %}text-muted text-decoration-line-through{% endif %}">{{ u.full_name }}</span>
+                                        {% if u.id == current_user.id %}
+                                        <span class="badge bg-info-subtle text-info text-xs ms-1">حسابك</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="font-mono text-xs text-muted">{{ u.username }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ u.department }}</span></td>
+                            <td>
+                                {% if u.role == "Admin" %}
+                                <span class="badge bg-danger">مدير النظام</span>
+                                {% elif u.role == "Manager" %}
+                                <span class="badge bg-warning text-dark">مدير قسم</span>
+                                {% elif u.role == "IT Support" %}
+                                <span class="badge bg-primary">دعم فني</span>
+                                {% else %}
+                                <span class="badge bg-secondary">موظف عادي</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.manager %}
+                                <span class="text-success"><i class="bi bi-person-workspace me-1"></i> {{ u.manager.full_name }}</span>
+                                {% else %}
+                                <span class="text-muted small"><em>بدون مدير مباشر</em></span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if u.is_active %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i>نشط</span>
+                                {% else %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1"><i class="bi bi-slash-circle-fill me-1"></i>معطل</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center gap-1">
+                                    <a href="/auth/admin/users/{{ u.id }}/edit" class="btn btn-outline-primary btn-sm p-1 px-2" title="تعديل">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                    
+                                    <!-- زر تفعيل/تعطيل الحساب -->
+                                    <form action="/auth/admin/users/{{ u.id }}/toggle-status" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %} p-1 px-2" title="{% if u.is_active %}تعطيل الحساب{% else %}تفعيل الحساب{% endif %}" {% if u.id == current_user.id %}disabled{% endif %}>
+                                            {% if u.is_active %}
+                                            <i class="bi bi-person-x-fill"></i>
+                                            {% else %}
+                                            <i class="bi bi-person-check-fill"></i>
+                                            {% endif %}
+                                        </button>
+                                    </form>
+
+                                    <!-- زر إعادة تعيين كلمة المرور مباشرة -->
+                                    <button type="button" onclick="showResetPassword('{{ u.id }}', '{{ u.username }}')" class="btn btn-outline-info btn-sm p-1 px-2" title="إعادة تعيين كلمة المرور">
+                                        <i class="bi bi-key-fill"></i>
+                                    </button>
+
+                                    <!-- زر حذف المستخدم -->
+                                    <button type="button" onclick="confirmDelete('{{ u.id }}', '{{ u.full_name }}')" class="btn btn-outline-danger btn-sm p-1 px-2" title="حذف حساب المستخدم" {% if u.id == current_user.id %}disabled{% endif %}>
+                                        <i class="bi bi-trash-fill"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- نموذج إضافة مستخدم جديد -->
+    <div class="col-lg-4">
+        <div class="card p-4 border-primary border-top border-4 shadow-sm">
+            <h4 class="fw-bold text-cairo text-dark mb-3"><i class="bi bi-person-plus-fill text-success me-1"></i> إضافة مستخدم جديد</h4>
+            <p class="text-muted small mb-4">إنشاء حساب مستخدم جديد وتحديد صلاحياته وقسمه والمدير المسؤول عنه مباشرة.</p>
+            <hr>
+            
+            <form action="/auth/admin/users/create" method="POST">
+                <div class="mb-3">
+                    <label for="username" class="form-label fw-bold small">اسم المستخدم (بالإنجليزي)</label>
+                    <input type="text" class="form-control form-control-sm" id="username" name="username" placeholder="مثال: rami_hr" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="password" class="form-label fw-bold small">كلمة المرور</label>
+                    <input type="password" class="form-control form-control-sm" id="password" name="password" placeholder="••••••••" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="full_name" class="form-label fw-bold small">الاسم الكامل (بالعربي)</label>
+                    <input type="text" class="form-control form-control-sm" id="full_name" name="full_name" placeholder="مثال: رامي عبد العزيز" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="department" class="form-label fw-bold small">القسم</label>
+                    <select class="form-select form-select-sm" id="department" name="department" required>
+                        <option value="المالية">المالية</option>
+                        <option value="الموارد البشرية">الموارد البشرية</option>
+                        <option value="المبيعات">المبيعات</option>
+                        <option value="المشتريات">المشتريات</option>
+                        <option value="تقنية المعلومات">تقنية المعلومات</option>
+                        <option value="الإدارة العامة">الإدارة العامة</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="role" class="form-label fw-bold small">الصلاحية (الرول)</label>
+                    <select class="form-select form-select-sm" id="role" name="role" required>
+                        <option value="User">مستخدم عادي (User)</option>
+                        <option value="Manager">مدير قسم (Manager)</option>
+                        <option value="IT Support">موظف دعم فني (IT Support)</option>
+                        <option value="Admin">مدير النظام (Admin)</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label for="manager_id" class="form-label fw-bold small text-primary">تعيين المدير المباشر</label>
+                    <select class="form-select form-select-sm border-primary" id="manager_id" name="manager_id">
+                        <option value="0">-- بدون مدير مباشر --</option>
+                        {% for mgr in managers %}
+                        <option value="{{ mgr.id }}">{{ mgr.full_name }} ({{ mgr.department }})</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text text-muted" style="font-size: 11px;">المدراء المتاحون في القائمة هم فقط من يحملون صلاحية Manager والنشطون فقط.</div>
+                </div>
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary btn-sm py-2"><i class="bi bi-save me-1"></i> حفظ وإنشاء الحساب</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- مودال تأكيد الحذف -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-labelledby="deleteUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title fw-bold" id="deleteUserModalLabel"><i class="bi bi-exclamation-triangle-fill me-2"></i> تأكيد حذف المستخدم</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="deleteUserForm" method="POST" action="">
+                <div class="modal-body text-end">
+                    <p class="fs-5 text-dark mb-3">هل أنت متأكد من رغبتك في حذف حساب المستخدم <strong id="deleteUserFullName" class="text-danger"></strong>؟</p>
+                    <div class="alert alert-warning py-2 mb-0 small">
+                        <i class="bi bi-info-circle-fill me-1"></i>
+                        إذا كان لدى هذا المستخدم أي سجلات تاريخية (كالتذاكر أو التعليقات)، فسيقوم النظام <strong>بتعطيل حسابه وأرشفته</strong> تلقائياً بدلاً من حذفه نهائياً لحفظ سلامة البيانات ومنع حدوث أخطاء.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-danger">تأكيد الحذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- مودال إعادة تعيين كلمة المرور -->
+<div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-labelledby="resetPasswordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title fw-bold" id="resetPasswordModalLabel"><i class="bi bi-key-fill me-2"></i> إعادة تعيين كلمة المرور</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="resetPasswordForm" method="POST" action="">
+                <div class="modal-body text-end text-dark">
+                    <p>أنت تقوم بإعادة تعيين كلمة المرور للمستخدم: <strong id="resetPasswordUserName" class="text-primary"></strong></p>
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label fw-bold text-dark small">كلمة المرور الجديدة</label>
+                        <input type="password" class="form-control" id="new_password" name="new_password" placeholder="أدخل كلمة المرور الجديدة" required minlength="4">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-info text-white fw-bold">تحديث كلمة المرور</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmDelete(userId, fullName) {
+    const deleteForm = document.getElementById('deleteUserForm');
+    deleteForm.action = `/auth/admin/users/${userId}/delete`;
+    document.getElementById('deleteUserFullName').innerText = fullName;
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteUserModal'));
+    deleteModal.show();
+}
+
+function showResetPassword(userId, username) {
+    const resetForm = document.getElementById('resetPasswordForm');
+    resetForm.action = `/auth/admin/users/${userId}/reset-password`;
+    document.getElementById('resetPasswordUserName').innerText = username;
+    document.getElementById('new_password').value = '';
+    const resetModal = new bootstrap.Modal(document.getElementById('resetPasswordModal'));
+    resetModal.show();
+}
+</script>
+{% endblock %}

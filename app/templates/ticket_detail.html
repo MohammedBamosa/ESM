@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block title %}تفاصيل المعاملة #{{ ticket.id }} - نظام إدارة الخدمات الموحد{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- 1. سير العمل والمراحل في الجزء العلوي للمظهر الاحترافي -->
+    {% if stages %}
+    <div class="col-12 mb-4">
+        <div class="card p-4 shadow-sm border-0 bg-white" style="border-radius: 16px;">
+            <h6 class="fw-bold text-cairo text-slate-800 mb-3"><i class="bi bi-diagram-3 text-primary me-2"></i> تتبع ومراحل سير المعاملة (Workflow Progress)</h6>
+            <div class="position-relative py-2">
+                <!-- الخط الموصل الخلفي للخطوات -->
+                <div class="progress position-absolute top-50 start-0 translate-y-middle w-100 bg-slate-100" style="height: 4px; z-index: 1;">
+                    {% set current_order = ticket.current_stage.stage_order if ticket.current_stage else 1 %}
+                    {% set total_stages = stages|length %}
+                    {% set pct = ((current_order - 1) / (total_stages - 1) * 100) if total_stages > 1 else 100 %}
+                    <div class="progress-bar bg-primary" role="progressbar" style="width: {{ pct }}%; transition: width 0.4s ease;" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                
+                <!-- الدوائر والنقاط التفاعلية للخطوات -->
+                <div class="d-flex justify-content-between position-relative" style="z-index: 2;">
+                    {% for stage in stages %}
+                    {% set is_completed = (stage.stage_order < current_order) %}
+                    {% set is_active = (stage.stage_order == current_order) %}
+                    <div class="d-flex flex-column align-items-center" style="width: 120px;">
+                        {% if is_completed %}
+                        <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center shadow" style="width: 32px; height: 32px; border: 3px solid #ffffff;">
+                            <i class="bi bi-check-lg small"></i>
+                        </div>
+                        {% elif is_active %}
+                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center shadow fw-bold animate-pulse" style="width: 32px; height: 32px; border: 3px solid #ffffff; font-size: 0.85rem;">
+                            {{ stage.stage_order }}
+                        </div>
+                        {% else %}
+                        <div class="rounded-circle bg-white text-slate-400 border border-slate-300 d-flex align-items-center justify-content-center shadow-xs" style="width: 32px; height: 32px; border-width: 2px !important;">
+                            {{ stage.stage_order }}
+                        </div>
+                        {% endif %}
+                        <span class="text-center mt-2 font-bold text-cairo text-xs {% if is_active %}text-primary fw-bold{% elif is_completed %}text-success{% else %}text-slate-500{% endif %}" style="font-size: 11px;">{{ stage.name }}</span>
+                        {% if is_active %}
+                        <span class="badge bg-primary text-white text-xxs px-1.5 py-0.5 mt-1" style="font-size: 9px;">الحالية</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- معلومات التذكرة الأساسية -->
+    <div class="col-lg-8 mb-4">
+        <!-- كارت التفاصيل الرئيسي -->
+        <div class="card p-4 mb-4 shadow-sm border-0" style="border-radius: 16px;">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <div>
+                    <span class="badge bg-primary-subtle text-primary text-xs mb-1">المعاملة رقم #{{ ticket.id }}</span>
+                    <h3 class="fw-bold text-cairo text-slate-800 mt-1" style="font-size: 1.3rem;">{{ ticket.title }}</h3>
+                </div>
+                <div class="mt-2 mt-md-0">
+                    {% if ticket.status == "جديد" %}
+                    <span class="badge bg-info text-dark fs-6 px-3 py-2 rounded-3"><i class="bi bi-star me-1"></i> جديد</span>
+                    {% elif ticket.status == "قيد الموافقة" %}
+                    <span class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-3"><i class="bi bi-hourglass-split me-1"></i> بانتظار الاعتماد والموافقة</span>
+                    {% elif ticket.status == "قيد التنفيذ" %}
+                    <span class="badge bg-primary fs-6 px-3 py-2 rounded-3 text-white"><i class="bi bi-gear-fill me-1"></i> قيد التنفيذ</span>
+                    {% elif ticket.status == "مكتمل" %}
+                    <span class="badge bg-success fs-6 px-3 py-2 rounded-3 text-white"><i class="bi bi-check-lg me-1"></i> مكتمل</span>
+                    {% elif ticket.status == "مغلق" %}
+                    <span class="badge bg-dark fs-6 px-3 py-2 rounded-3 text-white"><i class="bi bi-lock-fill me-1"></i> مغلق</span>
+                    {% else %}
+                    <span class="badge bg-danger fs-6 px-3 py-2 rounded-3 text-white"><i class="bi bi-x-circle me-1"></i> مرفوض من المدير</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <hr class="text-slate-200">
+
+            <!-- تفاصيل مقدم الطلب ونوعه -->
+            <div class="row mb-4 g-3 bg-light p-3 rounded-3 border border-slate-100">
+                <div class="col-6 col-sm-3">
+                    <span class="text-muted d-block small mb-1" style="font-size: 0.75rem;">مقدم المعاملة</span>
+                    <span class="fw-bold text-slate-800"><i class="bi bi-person me-1"></i> {{ ticket.creator.full_name }}</span>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <span class="text-muted d-block small mb-1" style="font-size: 0.75rem;">الإدارة والفرع</span>
+                    <span class="fw-bold text-slate-800"><i class="bi bi-building me-1"></i> {{ ticket.creator.department }}</span>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <span class="text-muted d-block small mb-1" style="font-size: 0.75rem;">نوع الطلب</span>
+                    <span class="fw-bold text-slate-800"><i class="bi bi-tag me-1"></i> {{ ticket.ticket_type }}</span>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <span class="text-muted d-block small mb-1" style="font-size: 0.75rem;">مستوى الخطورة</span>
+                    {% if ticket.priority == "عالي" %}
+                    <span class="badge bg-danger text-white"><i class="bi bi-exclamation-octagon me-1"></i> عالي</span>
+                    {% elif ticket.priority == "متوسط" %}
+                    <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i> متوسط</span>
+                    {% else %}
+                    <span class="badge bg-success text-white"><i class="bi bi-info-circle me-1"></i> منخفض</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if ticket.assigned_to %}
+            <div class="alert alert-info py-2.5 d-flex align-items-center mb-4 border-0 shadow-xs" style="border-radius: 8px;">
+                <i class="bi bi-person-gear me-2 fs-5 text-primary"></i>
+                <div class="small text-dark">مهندس الدعم المسؤول المباشر: <strong>{{ ticket.assigned_to.full_name }}</strong> ({{ ticket.assigned_to.department }})</div>
+            </div>
+            {% else %}
+            <div class="alert alert-light py-2.5 d-flex align-items-center mb-4 border text-muted" style="border-radius: 8px;">
+                <i class="bi bi-person-exclamation me-2 fs-5 text-warning"></i>
+                <div class="small">لم يتم توجيه أو تعيين مهندس دعم لهذه المعاملة بعد (قيد الفرز التلقائي).</div>
+            </div>
+            {% endif %}
+
+            <!-- الشرح التفصيلي للطلب -->
+            <div class="mb-4">
+                <h5 class="fw-bold text-cairo text-slate-800 mb-2" style="font-size: 0.95rem;"><i class="bi bi-file-text me-1"></i> الشرح والبيان الأساسي</h5>
+                <div class="p-3 bg-light rounded-3 border border-slate-100 text-pre-line text-slate-700" style="white-space: pre-line; line-height: 1.8; font-size: 0.9rem;">{{ ticket.description }}</div>
+            </div>
+
+            <!-- الحقول المخصصة الديناميكية (Custom Fields Renderer) -->
+            {% if custom_fields %}
+            <div class="mb-4 bg-white p-3 rounded-3 border border-slate-200">
+                <h6 class="fw-bold text-cairo text-slate-800 mb-3 d-flex align-items-center gap-2" style="font-size: 0.9rem;">
+                    <i class="bi bi-ui-checks-grid text-info"></i> البيانات والخيارات التفصيلية للطلب
+                </h6>
+                <div class="row g-3">
+                    {% for label, val in custom_fields.items() %}
+                    <div class="col-md-6 border-bottom border-slate-100 pb-2">
+                        <span class="text-muted d-block small mb-1" style="font-size: 0.75rem;">{{ label }}</span>
+                        <span class="fw-bold text-slate-800" style="font-size: 0.85rem;">
+                            {% if val is none or val == "" %}
+                            <em class="text-slate-400 font-light small">غير مدخل</em>
+                            {% elif val == "true" or val == True %}
+                            <span class="badge bg-success text-white"><i class="bi bi-check-lg"></i> نعم</span>
+                            {% elif val == "false" or val == False %}
+                            <span class="badge bg-secondary text-white"><i class="bi bi-x-lg"></i> لا</span>
+                            {% else %}
+                            {{ val }}
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- معلومات التواريخ -->
+            <div class="d-flex justify-content-between text-muted small border-top pt-3 flex-wrap gap-2" style="font-size: 0.75rem;">
+                <span>تاريخ التقديم: {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                <span>آخر إجراء تم: {{ ticket.updated_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+        </div>
+
+        <!-- التعليقات والتواصل ومحاضر الاجتماع الفني -->
+        <div class="card p-4 shadow-sm border-0 mb-4" style="border-radius: 16px;">
+            <h4 class="fw-bold text-cairo text-slate-800 mb-2" style="font-size: 1.1rem;"><i class="bi bi-chat-square-text-fill text-primary me-2"></i> المحادثة وسجل الإجراءات</h4>
+            <p class="text-muted small mb-3">تبادل المناقشات أو الاستفسارات المباشرة مع مهندس الدعم والاعتمادات لتسريع التنسيق.</p>
+            <hr class="text-slate-200">
+
+            <div class="comments-list mb-4">
+                {% if not ticket.comments %}
+                <div class="text-center py-4 bg-light rounded text-muted small">
+                    <i class="bi bi-chat-left-dots fs-3 mb-2 d-block text-secondary"></i>
+                    لا توجد مناقشات بعد في هذه المعاملة.
+                </div>
+                {% else %}
+                    {% for comment in ticket.comments %}
+                    <div class="p-3 rounded-3 mb-3 bg-light border-start border-4 {% if comment.user.role in ['IT Support', 'Admin'] %}border-primary bg-blue-50{% else %}border-secondary{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+                            <div>
+                                <strong class="text-dark small">{{ comment.user.full_name }}</strong>
+                                <span class="badge bg-secondary text-white" style="font-size: 9px; padding: 2px 6px !important;">{{ comment.user.role }}</span>
+                                <span class="text-muted small" style="font-size: 10px;">({{ comment.user.department }})</span>
+                            </div>
+                            <span class="text-muted small" style="font-size: 10px;">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </div>
+                        <p class="mb-0 text-dark small" style="white-space: pre-wrap; line-height: 1.6;">{{ comment.content }}</p>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <!-- كتابة تعليق جديد -->
+            <form action="/tickets/{{ ticket.id }}/comments" method="POST">
+                <div class="mb-3">
+                    <label for="content" class="form-label fw-semibold text-slate-700">إضافة تعليق أو مستجد جديد</label>
+                    <textarea class="form-control" id="content" name="content" rows="3" placeholder="اكتب ردك أو سؤالك الفني هنا بكل وضوح..." required style="border-radius: 8px;"></textarea>
+                </div>
+                <div class="text-end">
+                    <button type="submit" class="btn btn-primary px-4" style="border-radius: 8px;"><i class="bi bi-send-fill me-1"></i> إرسال</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- العمليات الجانبية والمرفقات ومحركات التسيير -->
+    <div class="col-lg-4">
+        <!-- كارت العمليات والتحكم للـ Manager أو الـ IT Support -->
+        {% if ticket.status == "قيد الموافقة" and (current_user.id == ticket.creator.manager_id or current_user.role == "Admin") %}
+        <div class="card p-4 border-warning border-top border-4 mb-4 shadow-sm" style="border-radius: 12px;">
+            <h5 class="fw-bold text-cairo text-warning-emphasis mb-2"><i class="bi bi-shield-exclamation me-1"></i> اعتماد المعاملة</h5>
+            <p class="text-muted small">هذا الطلب يتطلب موافقتك الصريحة لتسييره وتحويله إلى الدعم والمستويات اللاحقة.</p>
+            <hr>
+            <div class="d-grid gap-2">
+                <form action="/tickets/{{ ticket.id }}/approve" method="POST" class="w-100">
+                    <button type="submit" class="btn btn-success w-100 py-2 fw-bold text-cairo" style="border-radius: 8px;"><i class="bi bi-check-circle-fill me-1"></i> موافقة واعتماد الطلب</button>
+                </form>
+                <form action="/tickets/{{ ticket.id }}/reject" method="POST" class="w-100">
+                    <button type="submit" class="btn btn-danger w-100 py-2 fw-bold text-cairo" style="border-radius: 8px;"><i class="bi bi-x-circle-fill me-1"></i> رفض الطلب وإلغاؤه</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if current_user.role in ["IT Support", "Admin"] and ticket.status != "قيد الموافقة" and ticket.status != "مرفوض من المدير" %}
+        <div class="card p-4 border-primary border-top border-4 mb-4 shadow-sm" style="border-radius: 12px;">
+            <h5 class="fw-bold text-cairo text-primary mb-2"><i class="bi bi-gear-fill me-1"></i> تحديث خطوة وحالة المعاملة</h5>
+            <p class="text-muted small">تحديث محطة العمل أو تدوير الخطوة الحالية للتذكرة.</p>
+            <hr>
+            <form action="/tickets/{{ ticket.id }}/status" method="POST">
+                <div class="mb-3">
+                    <label for="status_val" class="form-label fw-bold">حالة المعالجة</label>
+                    <select class="form-select" id="status_val" name="status_val" required style="border-radius: 8px;">
+                        <option value="جديد" {% if ticket.status == "جديد" %}selected{% endif %}>جديد (لم يبدأ العمل بعد)</option>
+                        <option value="قيد التنفيذ" {% if ticket.status == "قيد التنفيذ" %}selected{% endif %}>قيد التنفيذ (جاري المعالجة)</option>
+                        <option value="مكتمل" {% if ticket.status == "مكتمل" %}selected{% endif %}>مكتمل (تمت المعالجة والإغلاق)</option>
+                        <option value="مغلق" {% if ticket.status == "مغلق" %}selected{% endif %}>مغلق (تم تأكيد الموظف)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold" style="border-radius: 8px;"><i class="bi bi-arrow-repeat me-1"></i> تحديث الحالة الآن</button>
+            </form>
+        </div>
+
+        <div class="card p-4 border-info border-top border-4 mb-4 shadow-sm" style="border-radius: 12px;">
+            <h5 class="fw-bold text-cairo text-info mb-2"><i class="bi bi-person-gear me-1"></i> تعيين وتوجيه مهندس الدعم</h5>
+            <p class="text-muted small">إسناد المعاملة إلى متخصص الدعم الفني المسؤول يدوياً.</p>
+            <hr>
+            <form action="/tickets/{{ ticket.id }}/assign" method="POST">
+                <div class="mb-3">
+                    <label for="technician_id" class="form-label fw-bold small">الفني أو المهندس المسؤول</label>
+                    <select class="form-select" id="technician_id" name="technician_id" required style="border-radius: 8px;">
+                        <option value="0">-- معالجة تلقائية / غير معين --</option>
+                        {% for tech in technicians %}
+                        <option value="{{ tech.id }}" {% if ticket.assigned_to_id == tech.id %}selected{% endif %}>{{ tech.full_name }} ({{ tech.role }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-info text-white fw-bold w-100 py-2" style="border-radius: 8px;"><i class="bi bi-person-check-fill me-1"></i> حفظ وتعيين</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- كارت المرفقات الملحقة بالتذكرة -->
+        <div class="card p-4 mb-4 shadow-sm border-0" style="border-radius: 12px;">
+            <h5 class="fw-bold text-cairo text-slate-800 mb-3" style="font-size: 0.95rem;"><i class="bi bi-paperclip text-success me-1"></i> المرفقات والوثائق</h5>
+            <hr class="text-slate-200">
+
+            <div class="attachments-list mb-4">
+                {% if not ticket.attachments %}
+                <div class="text-center py-4 bg-light rounded text-muted small">
+                    <i class="bi bi-file-earmark-arrow-up fs-3 mb-2 d-block text-secondary"></i>
+                    لا توجد مرفقات ملحقة حالياً.
+                </div>
+                {% else %}
+                    <div class="list-group list-group-flush">
+                        {% for attachment in ticket.attachments %}
+                        <a href="{{ attachment.file_path }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 px-0 border-bottom border-slate-100">
+                            <div class="d-flex align-items-center" style="min-width: 0;">
+                                <i class="bi {% if attachment.file_type in ['png', 'jpg', 'jpeg', 'gif'] %}bi-image text-info{% else %}bi-file-earmark-text text-primary{% endif %} fs-4 me-2"></i>
+                                <span class="text-dark fw-semibold small text-truncate" style="max-width: 150px;">{{ attachment.file_name }}</span>
+                            </div>
+                            <span class="badge bg-light text-dark border small" style="font-size: 9px;">{{ attachment.file_type }}</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- رفع مرفق جديد -->
+            <form action="/tickets/{{ ticket.id }}/attachments" method="POST" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label for="attachment" class="form-label fw-bold small">إرفاق ملفات داعمة إضافية</label>
+                    <input type="file" class="form-control form-control-sm" id="attachment" name="attachment" required>
+                </div>
+                <button type="submit" class="btn btn-outline-success btn-sm w-100" style="border-radius: 6px;"><i class="bi bi-upload me-1"></i> رفع الملف المرفق</button>
+            </form>
+        </div>
+
+        <div class="text-center">
+            <a href="/" class="btn btn-outline-secondary w-100 py-2" style="border-radius: 8px;"><i class="bi bi-house-door me-1"></i> العودة للوحة الرئيسية</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

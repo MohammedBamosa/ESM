@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}مصمم النماذج والحقول الديناميكية - {{ request_type.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 mb-3">
+        <a href="/admin?tab=request-types" class="btn btn-outline-secondary btn-sm rounded-3"><i class="bi bi-arrow-right me-1"></i> العودة للوحة الإدارة</a>
+    </div>
+
+    <!-- Title and Headers -->
+    <div class="col-12 mb-4">
+        <div class="bg-white p-4 rounded-4 shadow-sm border border-slate-100 d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <span class="badge bg-primary text-xs mb-2">{{ request_type.service.name }}</span>
+                <h3 class="fw-bold text-cairo text-slate-800 m-0"><i class="bi bi-ui-checks-grid text-info me-2"></i> مصمم النماذج: {{ request_type.name }}</h3>
+                <p class="text-muted small m-0 mt-1">تحديد الحقول المخصصة التي تظهر للموظف أثناء تعبئة طلب الخدمة مع خيارات التخصيص الكاملة.</p>
+            </div>
+            <button class="btn btn-primary fw-bold text-cairo px-4 py-2.5 rounded-3" data-bs-toggle="modal" data-bs-target="#addFieldModal">
+                <i class="bi bi-plus-lg"></i> إضافة حقل مخصص جديد
+            </button>
+        </div>
+    </div>
+
+    <!-- Left side: Existing fields, Right side: Field Types reference guide -->
+    <div class="col-lg-8 mb-4">
+        <div class="card p-4 border-0 shadow-sm" style="border-radius: 16px;">
+            <h5 class="fw-bold text-slate-800 text-cairo mb-3"><i class="bi bi-list-task text-primary me-2"></i> هيكل النموذج الحالي (الحقول المضافة)</h5>
+            <hr class="text-slate-100">
+
+            {% if fields|length == 0 %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-ui-checks fs-1 text-slate-300 d-block mb-3"></i>
+                <h6 class="fw-bold text-slate-700">لا توجد حقول مخصصة مضافة بعد لهذا النموذج</h6>
+                <p class="small text-slate-400">سيتم الاكتفاء بحقلي "عنوان المعاملة" و "الشرح والتوضيح" الأساسيين في طلب الخدمة.</p>
+                <button class="btn btn-outline-primary btn-sm mt-2 fw-bold text-cairo" data-bs-toggle="modal" data-bs-target="#addFieldModal">أضف أول حقل مخصص الآن</button>
+            </div>
+            {% else %}
+            <div class="d-flex flex-column gap-3">
+                {% for f in fields %}
+                <div class="border rounded-4 p-3 bg-light position-relative border-slate-200">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                                <span class="badge bg-info text-xs">{{ f.field_type }}</span>
+                                {% if f.is_required %}
+                                <span class="badge bg-danger text-xs">مطلوب *</span>
+                                {% else %}
+                                <span class="badge bg-secondary text-xs">اختياري</span>
+                                {% endif %}
+                                <span class="badge bg-light text-slate-600 border text-xs">الترتيب: {{ f.field_order }}</span>
+                            </div>
+                            <h6 class="fw-bold text-slate-800 m-0">{{ f.label }} <span class="text-muted font-mono small">({{ f.name }})</span></h6>
+                            {% if f.placeholder %}
+                            <div class="text-slate-500 text-xs mt-1"><i class="bi bi-input-cursor me-1"></i> تلميح الإدخال: "{{ f.placeholder }}"</div>
+                            {% endif %}
+                            {% if f.options %}
+                            <div class="text-slate-600 text-xs mt-1.5"><i class="bi bi-list-nested me-1"></i> الخيارات المتاحة: <code class="bg-white border rounded px-1.5 py-0.5">{{ f.options }}</code></div>
+                            {% endif %}
+                            {% if f.help_text %}
+                            <div class="text-slate-400 text-xs mt-1"><i class="bi bi-question-circle me-1"></i> نص المساعدة: "{{ f.help_text }}"</div>
+                            {% endif %}
+                        </div>
+
+                        <form action="/admin/fields/{{ f.id }}/delete" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف هذا الحقل من النموذج؟');">
+                            <button type="submit" class="btn btn-outline-danger btn-xs p-2 rounded-3" style="width: 36px; height: 36px;" title="حذف الحقل">
+                                <i class="bi bi-trash-fill"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right side: Field Types guide -->
+    <div class="col-lg-4 mb-4">
+        <div class="card p-4 border-0 shadow-sm" style="border-radius: 16px;">
+            <h5 class="fw-bold text-slate-800 text-cairo mb-3"><i class="bi bi-info-circle text-warning me-2"></i> مرجع أنواع الحقول (Field Types)</h5>
+            <hr class="text-slate-100">
+            <div class="d-flex flex-column gap-3 small">
+                <div class="d-flex gap-2">
+                    <i class="bi bi-type text-primary fs-5"></i>
+                    <div>
+                        <strong class="text-slate-800">حقل نصي (Text):</strong> لإدخال نصوص سريعة كاسم مستخدم، سيريال نمبر، أو كود.
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <i class="bi bi-hash text-success fs-5"></i>
+                    <div>
+                        <strong class="text-slate-800">حقل رقمي (Number):</strong> مخصص لإدخال أرقام صحيحة أو كميات قطع غيار أو أيام.
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <i class="bi bi-calendar-event text-info fs-5"></i>
+                    <div>
+                        <strong class="text-slate-800">تاريخ (Date):</strong> يعرض ملقط التواريخ الجميل لتحديد مواعيد الصيانة أو بدء الإجازات.
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <i class="bi bi-menu-button-wide text-warning fs-5"></i>
+                    <div>
+                        <strong class="text-slate-800">قائمة خيارات (Dropdown):</strong> حقل اختيار خيار واحد من قائمة منسدلة تحدد خياراتها بفاصلة.
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <i class="bi bi-toggle-on text-danger fs-5"></i>
+                    <div>
+                        <strong class="text-slate-800">نعم / لا (Yes/No):</strong> حقل ثنائي سريع للتحقق والتفعيل والتجاوز السريع.
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <i class="bi bi-building text-secondary fs-5"></i>
+                    <div>
+                        <strong class="text-slate-800">ملقط الأقسام (Department Picker):</strong> ملقط ديناميكي يدرج أقسام وإدارات الشركة تلقائياً.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Custom Field -->
+<div class="modal fade" id="addFieldModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content text-right text-end">
+            <form action="/admin/request-types/{{ request_type.id }}/fields/add" method="POST">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-cairo"><i class="bi bi-plus-circle-fill text-primary me-2"></i> إضافة حقل مخصص للطلب الخدمي</h5>
+                    <button type="button" class="btn-close ms-auto me-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">اسم الحقل البرمجي (باللغة الإنجليزية وبدون مسافات)</label>
+                            <input type="text" class="form-control" name="name" placeholder="مثال: device_serial" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">تسمية الحقل (العنوان المعروض للموظف)</label>
+                            <input type="text" class="form-control" name="label" placeholder="مثال: الرقم التسلسلي للجهاز" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">نوع الحقل (Field Type)</label>
+                            <select class="form-select" name="field_type" required>
+                                <option value="text">حقل نصي (Text Input)</option>
+                                <option value="number">حقل رقمي (Number Input)</option>
+                                <option value="date">تاريخ (Date Picker)</option>
+                                <option value="dropdown">قائمة منسدلة (Dropdown)</option>
+                                <option value="radio">أزرار اختيار (Radio Buttons)</option>
+                                <option value="checkbox">مربع خيار موافقة (Checkbox)</option>
+                                <option value="yesno">نعم / لا (Yes/No Option)</option>
+                                <option value="departmentpicker">ملقط الإدارات والأقسام</option>
+                                <option value="richtext">نص تفصيلي (Textarea)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">هل الحقل إلزامي التعبئة؟</label>
+                            <select class="form-select" name="is_required">
+                                <option value="true">نعم (مطلوب للتقديم)</option>
+                                <option value="false" selected>لا (اختياري)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">خيارات القائمة المنسدلة / الراديو (افصل الخيارات بفاصلة عربية أو إنجليزية)</label>
+                        <input type="text" class="form-control" name="options" placeholder="مثال: المالية, الموارد البشرية, المبيعات">
+                        <div class="form-text text-muted text-xs">مطلوب فقط إذا اخترت نوع الحقل "قائمة منسدلة" أو "أزرار اختيار".</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">القيمة الافتراضية للحقل (إن وجدت)</label>
+                            <input type="text" class="form-control" name="default_value" placeholder="القيمة الأساسية المحملة مسبقاً">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">ترتيب ظهور الحقل في النموذج</label>
+                            <input type="number" class="form-control" name="field_order" value="{{ fields|length + 1 }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">تلميح الإدخال (Placeholder)</label>
+                            <input type="text" class="form-control" name="placeholder" placeholder="مثال: الرجاء كتابة الحروف كاملة">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">نص المساعدة والشرح (Help Text)</label>
+                            <input type="text" class="form-control" name="help_text" placeholder="مثال: تجده على الملصق خلف جهازك الشخصي">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary px-4">إدراج الحقل للنموذج</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

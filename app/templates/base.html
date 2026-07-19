@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}نظام إدارة طلبات الدعم الفني{% endblock %}</title>
+    <!-- خطوط Cairo و Inter و JetBrains Mono المتميزة من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 RTL CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <style>
+        /* High Density Style Overrides */
+        :root {
+            --bs-primary: #2563eb;
+            --bs-primary-rgb: 37, 99, 235;
+            --bs-body-bg: #f1f5f9;
+            --bs-body-color: #0f172a;
+            --bs-card-bg: #ffffff;
+            --bs-card-border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif !important;
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Custom Nav link styling for Sidebar */
+        .nav-link-custom {
+            color: #94a3b8;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.85rem;
+            transition: all 0.2s ease-in-out;
+            display: flex;
+            align-items: center;
+        }
+        .nav-link-custom:hover {
+            color: #ffffff;
+            background-color: #1e293b;
+        }
+        .nav-link-custom.active {
+            color: #ffffff;
+            background-color: #2563eb;
+        }
+
+        /* Sidebar borders */
+        aside.sidebar {
+            border-left: 1px solid #1e293b !important;
+            border-right: none !important;
+        }
+
+        /* Base style resets */
+        .text-dark {
+            color: #0f172a !important;
+        }
+        .text-muted {
+            color: #64748b !important;
+        }
+
+        /* Buttons style override */
+        .btn-primary {
+            background-color: #2563eb !important;
+            border-color: #2563eb !important;
+            color: #ffffff !important;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            font-weight: 700 !important;
+        }
+        .btn-primary:hover {
+            background-color: #1d4ed8 !important;
+            border-color: #1d4ed8 !important;
+        }
+        .btn-outline-primary {
+            color: #2563eb !important;
+            border-color: #e2e8f0 !important;
+            font-weight: 600 !important;
+        }
+        .btn-outline-primary:hover {
+            background-color: #f8fafc !important;
+            color: #1d4ed8 !important;
+            border-color: #cbd5e1 !important;
+        }
+
+        /* Cards styled to match High Density border-slate-200, shadow-sm */
+        .card {
+            background-color: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        /* Tables styling */
+        .table {
+            --bs-table-bg: transparent;
+            --bs-table-hover-bg: #f8fafc;
+            border-color: #e2e8f0 !important;
+        }
+        .table thead, .table-light {
+            background-color: #f8fafc !important;
+            color: #64748b !important;
+            font-size: 11px !important;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        .table thead th {
+            border-bottom: 1px solid #e2e8f0 !important;
+            color: #64748b !important;
+            padding: 10px 14px !important;
+            font-weight: 700 !important;
+        }
+        .table tbody td, .table tbody th {
+            padding: 10px 14px !important;
+            border-bottom: 1px solid #f1f5f9 !important;
+        }
+
+        /* Badges styling */
+        .badge {
+            padding: 4px 8px !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            border-radius: 4px !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge.bg-primary {
+            background-color: #dbeafe !important;
+            color: #2563eb !important;
+            border: 1px solid #bfdbfe !important;
+        }
+        .badge.bg-info {
+            background-color: #e0f2fe !important;
+            color: #0369a1 !important;
+            border: 1px solid #bae6fd !important;
+        }
+        .badge.bg-warning {
+            background-color: #fef3c7 !important;
+            color: #d97706 !important;
+            border: 1px solid #fde68a !important;
+        }
+        .badge.bg-success {
+            background-color: #d1fae5 !important;
+            color: #059669 !important;
+            border: 1px solid #a7f3d0 !important;
+        }
+        .badge.bg-danger {
+            background-color: #ffe4e6 !important;
+            color: #e11d48 !important;
+            border: 1px solid #fecdd3 !important;
+        }
+        .badge.bg-dark, .badge.bg-secondary {
+            background-color: #f1f5f9 !important;
+            color: #475569 !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+
+        /* Stats specific colors and styles */
+        .text-info { color: #0284c7 !important; }
+        .text-primary { color: #2563eb !important; }
+        .text-warning { color: #d97706 !important; }
+        .text-success { color: #16a34a !important; }
+        .border-info { border-color: #0284c7 !important; }
+        .border-primary { border-color: #2563eb !important; }
+        .border-warning { border-color: #d97706 !important; }
+        .border-success { border-color: #16a34a !important; }
+
+        .tracking-tight {
+            letter-spacing: -0.025em;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace !important;
+        }
+
+        /* Real-time Toast Notifications */
+        .toast-notify {
+            background-color: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1) !important;
+            margin-bottom: 12px;
+            pointer-events: auto;
+            opacity: 0;
+            transform: translateX(-100%);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: hidden;
+            position: relative;
+        }
+        .toast-notify.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        .toast-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            width: 100%;
+            transition: width 5s linear;
+        }
+    </style>
+</head>
+<body>
+    {% if current_user %}
+    <!-- High Density Side-by-Side Layout -->
+    <div class="d-flex min-vh-100 bg-slate-100 text-slate-800" dir="rtl">
+        <!-- Sidebar -->
+        <aside class="sidebar bg-dark text-light d-none d-md-flex flex-column" style="width: 260px; min-width: 260px; max-width: 260px; flex-shrink: 0; min-height: 100vh; position: sticky; top: 0; background-color: #0f172a !important;">
+            <div class="p-4 d-flex align-items-center gap-3" style="border-bottom: 1px solid #1e293b;">
+                <div class="bg-primary rounded d-flex align-items-center justify-center font-bold text-white text-xl" style="width: 36px; height: 36px; border-radius: 8px; justify-content: center; align-items: center; display: flex; background-color: #2563eb !important;">IT</div>
+                <span class="fs-5 fw-bold text-white tracking-tight text-cairo">نظام الدعم الفني</span>
+            </div>
+            
+            <nav class="flex-grow-1 p-3 d-flex flex-column gap-1">
+                <div class="text-xs font-semibold uppercase tracking-wider mb-2 px-2" style="color: #64748b; font-size: 11px;">الرئيسية</div>
+                <a href="/" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/' %}active{% endif %}">
+                    <i class="bi bi-speedometer2"></i>
+                    <span>لوحة التحكم</span>
+                </a>
+                <a href="/tickets/create" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/tickets/create' %}active{% endif %}">
+                    <i class="bi bi-plus-circle-fill"></i>
+                    <span>فتح تذكرة جديدة</span>
+                </a>
+                
+                <div class="text-xs font-semibold uppercase tracking-wider mt-4 mb-2 px-2" style="color: #64748b; font-size: 11px;">الحساب والإدارة</div>
+                {% if current_user.role == 'Admin' %}
+                <a href="/admin" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/admin' %}active{% endif %}">
+                    <i class="bi bi-sliders2 text-primary"></i>
+                    <span>إدارة كتل الخدمات (ESM)</span>
+                </a>
+                <a href="/auth/admin/users" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if '/auth/admin/users' in request.url.path %}active{% endif %}">
+                    <i class="bi bi-people-fill text-primary"></i>
+                    <span>إدارة المستخدمين</span>
+                </a>
+                {% endif %}
+                {% if current_user.role in ['Manager', 'Admin'] %}
+                <a href="/tickets/approvals" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/tickets/approvals' %}active{% endif %}">
+                    <i class="bi bi-shield-exclamation text-warning"></i>
+                    <span>طلبات الاعتماد</span>
+                </a>
+                {% endif %}
+                {% if current_user.role in ['Admin', 'Manager'] %}
+                <a href="/reports/dashboard" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if '/reports/' in request.url.path %}active{% endif %}">
+                    <i class="bi bi-graph-up-arrow text-info"></i>
+                    <span>التقارير والمؤشرات</span>
+                </a>
+                {% endif %}
+                <a href="/auth/register" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/auth/register' %}active{% endif %}">
+                    <i class="bi bi-person-plus-fill"></i>
+                    <span>مستخدم جديد</span>
+                </a>
+                <a href="/notifications" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/notifications' %}active{% endif %}">
+                    <i class="bi bi-bell-fill text-warning"></i>
+                    <span>مركز الإشعارات</span>
+                </a>
+                <a href="/auth/profile" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/auth/profile' %}active{% endif %}">
+                    <i class="bi bi-person-circle"></i>
+                    <span>الملف الشخصي</span>
+                </a>
+            </nav>
+            
+            <div class="p-3 bg-dark d-flex flex-column gap-2" style="background-color: #090d16 !important; border-top: 1px solid #1e293b;">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle d-flex align-items-center justify-center text-white font-bold bg-secondary" style="width: 38px; height: 38px; justify-content: center; align-items: center; display: flex; background-color: #334155 !important; border: 1px solid #475569;">
+                        {{ current_user.full_name[0] if current_user.full_name else 'U' }}
+                    </div>
+                    <div class="d-flex flex-column text-truncate" style="min-width: 0;">
+                        <span class="text-white font-medium text-truncate" style="font-size: 0.85rem;">{{ current_user.full_name }}</span>
+                        <span class="text-truncate" style="font-size: 10px; color: #64748b;">{{ current_user.role }} ({{ current_user.department }})</span>
+                    </div>
+                </div>
+                <hr class="my-1" style="border-color: #1e293b;">
+                <a href="/auth/logout" class="btn btn-sm btn-outline-danger w-100 py-1.5"><i class="bi bi-box-arrow-left me-1"></i> تسجيل الخروج</a>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-grow-1 d-flex flex-column min-vh-100 overflow-hidden">
+            <!-- Header -->
+            <header class="bg-white border-b px-4 px-md-5 d-flex align-items-center justify-content-between shadow-sm" style="height: 64px; border-bottom: 1px solid #e2e8f0;">
+                <div class="d-flex align-items-center gap-3">
+                    <!-- Mobile Sidebar Toggle -->
+                    <button class="btn btn-outline-secondary d-md-none border-0 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-expanded="false" aria-label="Toggle navigation">
+                        <i class="bi bi-list fs-3"></i>
+                    </button>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="bg-primary rounded d-md-none d-flex align-items-center justify-center font-bold text-white" style="width: 30px; height: 30px; border-radius: 6px; justify-content: center; align-items: center; display: flex; background-color: #2563eb !important;">IT</div>
+                        <h5 class="fw-bold text-slate-800 m-0 text-cairo fs-6">نظام إدارة طلبات الدعم الفني</h5>
+                    </div>
+                </div>
+                
+                <div class="d-flex align-items-center gap-3">
+                    <!-- Notification Bell Dropdown -->
+                    <div class="dropdown" id="notificationDropdown">
+                        <button class="btn btn-outline-secondary position-relative border-0 p-2 text-slate-600 hover:text-slate-800 d-flex align-items-center justify-content-center" type="button" id="notificationBellBtn" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 50%; width: 40px; height: 40px; background: #f8fafc;">
+                            <i class="bi bi-bell-fill fs-5" style="color: #64748b;"></i>
+                            <span class="position-absolute badge rounded-pill bg-danger border border-light text-white" id="notificationBadge" style="display: none; padding: 2px 6px !important; font-size: 10px !important; top: -2px; right: -2px; transform: none !important;">
+                                0
+                            </span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end shadow border-0 p-0 text-right text-end" aria-labelledby="notificationBellBtn" style="width: 340px; border-radius: 12px; overflow: hidden; margin-top: 10px;">
+                            <div class="px-3 py-2 border-bottom bg-light d-flex justify-content-between align-items-center">
+                                <span class="fw-bold text-slate-800" style="font-size: 0.9rem;">التنبيهات والإشعارات</span>
+                                <button class="btn btn-link p-0 text-decoration-none font-bold" id="markAllReadBtn" style="font-size: 0.75rem; color: #2563eb;">تحديد الكل كمقروء</button>
+                            </div>
+                            <div class="list-group list-group-flush overflow-auto" id="notificationList" style="max-height: 280px; font-size: 0.8rem;">
+                                <div class="text-center py-4 text-muted text-xs">
+                                    <i class="bi bi-bell-slash fs-4 d-block mb-1 text-slate-300"></i>
+                                    لا توجد إشعارات جديدة حالياً
+                                </div>
+                            </div>
+                            <div class="p-2 border-top bg-light d-flex justify-content-between align-items-center">
+                                <a href="/notifications" class="text-decoration-none fw-bold" style="font-size: 0.75rem; color: #2563eb;"><i class="bi bi-eye"></i> عرض كافة الإشعارات</a>
+                                <a href="/notifications/settings" class="text-decoration-none fw-bold text-muted" style="font-size: 0.75rem;"><i class="bi bi-gear"></i> الإعدادات</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="/tickets/create" class="btn btn-primary d-flex align-items-center gap-2 py-1.5 px-3 rounded-lg text-sm font-bold transition-all bg-blue-600 hover:bg-blue-700 text-white" style="font-size: 0.85rem;">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>إنشاء تذكرة</span>
+                    </a>
+                </div>
+            </header>
+
+            <!-- Mobile Collapsible Sidebar -->
+            <div class="collapse d-md-none text-light" id="mobileSidebar" style="background-color: #0f172a !important;">
+                <nav class="p-3 d-flex flex-column gap-1">
+                    <a href="/" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/' %}active{% endif %}">
+                        <i class="bi bi-speedometer2"></i>
+                        <span>لوحة التحكم</span>
+                    </a>
+                    <a href="/tickets/create" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/tickets/create' %}active{% endif %}">
+                        <i class="bi bi-plus-circle-fill"></i>
+                        <span>فتح تذكرة جديدة</span>
+                    </a>
+                    {% if current_user.role == 'Admin' %}
+                    <a href="/admin" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/admin' %}active{% endif %}">
+                        <i class="bi bi-sliders2 text-primary"></i>
+                        <span>إدارة كتل الخدمات (ESM)</span>
+                    </a>
+                    <a href="/auth/admin/users" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if '/auth/admin/users' in request.url.path %}active{% endif %}">
+                        <i class="bi bi-people-fill text-primary"></i>
+                        <span>إدارة المستخدمين</span>
+                    </a>
+                    {% endif %}
+                    {% if current_user.role in ['Manager', 'Admin'] %}
+                    <a href="/tickets/approvals" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/tickets/approvals' %}active{% endif %}">
+                        <i class="bi bi-shield-exclamation text-warning"></i>
+                        <span>طلبات الاعتماد</span>
+                    </a>
+                    {% endif %}
+                    {% if current_user.role in ['Admin', 'Manager'] %}
+                    <a href="/reports/dashboard" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if '/reports/' in request.url.path %}active{% endif %}">
+                        <i class="bi bi-graph-up-arrow text-info"></i>
+                        <span>التقارير والمؤشرات</span>
+                    </a>
+                    {% endif %}
+                    <a href="/auth/register" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/auth/register' %}active{% endif %}">
+                        <i class="bi bi-person-plus-fill"></i>
+                        <span>مستخدم جديد</span>
+                    </a>
+                    <a href="/notifications" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/notifications' %}active{% endif %}">
+                        <i class="bi bi-bell-fill text-warning"></i>
+                        <span>مركز الإشعارات</span>
+                    </a>
+                    <a href="/auth/profile" class="nav-link-custom gap-3 px-3 py-2 rounded-lg {% if request.url.path == '/auth/profile' %}active{% endif %}">
+                        <i class="bi bi-person-circle"></i>
+                        <span>الملف الشخصي</span>
+                    </a>
+                    <hr style="border-color: #1e293b;" class="my-2">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2 text-truncate" style="max-width: 70%;">
+                            <div class="rounded-circle d-flex align-items-center justify-center text-white font-bold bg-secondary" style="width: 32px; height: 32px; justify-content: center; align-items: center; display: flex; background-color: #334155 !important;">
+                                {{ current_user.full_name[0] if current_user.full_name else 'U' }}
+                            </div>
+                            <div class="d-flex flex-column text-truncate">
+                                <span class="text-white text-truncate" style="font-size: 0.8rem;">{{ current_user.full_name }}</span>
+                                <span class="text-truncate" style="font-size: 9px; color: #64748b;">{{ current_user.role }}</span>
+                            </div>
+                        </div>
+                        <a href="/auth/logout" class="btn btn-outline-danger btn-sm py-1 px-2.5"><i class="bi bi-box-arrow-left"></i></a>
+                    </div>
+                </nav>
+            </div>
+
+            <!-- Scrollable Content Container -->
+            <main class="flex-grow-1 p-3 p-md-4 p-xl-5 overflow-auto" style="background-color: #f8fafc;">
+                <div class="w-100 mx-auto" style="max-width: 1400px;">
+    {% else %}
+    <!-- Streamlined layout for Login/Register (No sidebar) -->
+    <div class="min-vh-100 d-flex flex-column">
+        <nav class="navbar navbar-dark py-3" style="background-color: #0f172a !important;">
+            <div class="container d-flex justify-content-between align-items-center">
+                <a class="navbar-brand text-cairo d-flex align-items-center text-white text-decoration-none" href="/">
+                    <i class="bi bi-shield-fill-check text-primary me-2"></i>
+                    <span class="ms-2">نظام الدعم الفني | Help Desk</span>
+                </a>
+                <a href="/auth/login" class="btn btn-primary btn-sm px-3"><i class="bi bi-box-arrow-in-right me-1"></i> دخول</a>
+            </div>
+        </nav>
+        
+        <div class="container my-auto py-5 flex-grow-1 d-flex align-items-center justify-content-center">
+            <div class="w-100">
+    {% endif %}
+
+                {% block content %}{% endblock %}
+
+    {% if current_user %}
+                </div>
+            </main>
+            
+            <!-- Compact footer inside container -->
+            <footer class="bg-white text-center py-3 border-t text-muted" style="border-top: 1px solid #e2e8f0; font-size: 0.8rem;">
+                © 2026 نظام إدارة طلبات الدعم الفني (IT Help Desk). صُمم خصيصاً للتعلم والتطوير المستمر.
+            </footer>
+        </div>
+    </div>
+    {% else %}
+            </div>
+        </div>
+
+        <footer class="bg-white text-center py-3 border-t mt-auto text-muted" style="border-top: 1px solid #e2e8f0; font-size: 0.8rem;">
+            © 2026 نظام إدارة طلبات الدعم الفني (IT Help Desk). صُمم خصيصاً للتعلم والتطوير المستمر.
+        </footer>
+    </div>
+    {% endif %}
+
+    <!-- Bootstrap 5 JS Bundle via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Notification Audio Chime -->
+    <audio id="notificationSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-84.wav" preload="auto"></audio>
+
+    <!-- Floating In-App Toast Container -->
+    <div id="toastNotificationContainer" class="position-fixed bottom-0 start-0 p-3" style="z-index: 1100; max-width: 380px; width: 100%; pointer-events: none;"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if user is logged in and notification dropdown is active
+            if (!document.getElementById('notificationDropdown')) return;
+
+            const badge = document.getElementById('notificationBadge');
+            const listContainer = document.getElementById('notificationList');
+            const markAllReadBtn = document.getElementById('markAllReadBtn');
+            const soundElement = document.getElementById('notificationSound');
+
+            let ws = null;
+            let unreadCount = 0;
+
+            const typeConfig = {
+                'Success': { icon: 'bi-check-circle-fill text-success', bg: 'bg-light' },
+                'Warning': { icon: 'bi-exclamation-triangle-fill text-warning', bg: 'bg-light' },
+                'Error': { icon: 'bi-x-circle-fill text-danger', bg: 'bg-light' },
+                'Information': { icon: 'bi-info-circle-fill text-primary', bg: 'bg-light' },
+                'Approval': { icon: 'bi-shield-lock-fill text-warning', bg: 'bg-light' },
+                'Assignment': { icon: 'bi-person-badge-fill text-info', bg: 'bg-light' }
+            };
+
+            function showInAppToast(n) {
+                const toastContainer = document.getElementById('toastNotificationContainer');
+                if (!toastContainer) return;
+                
+                const config = typeConfig[n.notification_type] || typeConfig['Information'];
+                const toastId = 'toast-' + n.id + '-' + Date.now();
+                const linkUrl = n.related_ticket_id ? `/tickets/${n.related_ticket_id}` : '/notifications';
+                
+                let borderCol = '#2563eb';
+                if (n.notification_type === 'Success') borderCol = '#10b981';
+                else if (n.notification_type === 'Warning' || n.notification_type === 'Approval') borderCol = '#f59e0b';
+                else if (n.notification_type === 'Error') borderCol = '#ef4444';
+                else if (n.notification_type === 'Assignment') borderCol = '#06b6d4';
+
+                const toastHtml = `
+                    <div id="${toastId}" class="toast-notify d-flex align-items-start gap-3 p-3 text-right text-end show" style="direction: rtl; border-right: 4px solid ${borderCol} !important;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center p-2" style="background: rgba(37, 99, 235, 0.05); width: 36px; height: 36px; min-width: 36px;">
+                            <i class="bi ${config.icon}" style="font-size: 1.1rem;"></i>
+                        </div>
+                        <div class="flex-grow-1" style="min-width: 0; text-align: right;">
+                            <div class="fw-bold text-slate-800 mb-1" style="font-size: 0.85rem;">${n.title}</div>
+                            <div class="text-slate-500 text-xs mb-2" style="font-size: 0.75rem; line-height: 1.4; white-space: normal;">${n.message}</div>
+                            <div class="d-flex gap-2">
+                                <a href="${linkUrl}" class="btn btn-primary btn-sm py-1 px-2.5 rounded text-white text-xs font-bold text-decoration-none" style="font-size: 0.7rem; background-color: #2563eb !important; border-color: #2563eb !important;">عرض التفاصيل</a>
+                                <button class="btn btn-outline-secondary btn-sm py-1 px-2.5 rounded text-xs text-slate-500 font-medium" onclick="document.getElementById('${toastId}').remove()" style="font-size: 0.7rem;">إغلاق</button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close ms-auto p-0 border-0 bg-transparent text-slate-400" aria-label="Close" onclick="document.getElementById('${toastId}').remove()" style="font-size: 0.75rem; line-height: 1;"><i class="bi bi-x fs-5"></i></button>
+                        <div class="toast-progress" id="progress-${toastId}" style="background-color: ${borderCol};"></div>
+                    </div>
+                `;
+                
+                const div = document.createElement('div');
+                div.innerHTML = toastHtml;
+                const toastElement = div.firstElementChild;
+                toastContainer.appendChild(toastElement);
+                
+                // Animate progress bar width from 100% to 0% over 5 seconds
+                setTimeout(() => {
+                    const progressBar = document.getElementById(`progress-${toastId}`);
+                    if (progressBar) {
+                        progressBar.style.width = '0%';
+                    }
+                }, 50);
+                
+                // Auto-remove after 5 seconds
+                setTimeout(() => {
+                    const el = document.getElementById(toastId);
+                    if (el) {
+                        el.style.transform = 'translateX(-100%)';
+                        el.style.opacity = '0';
+                        setTimeout(() => el.remove(), 300);
+                    }
+                }, 5000);
+            }
+
+            // Request Browser notification permission automatically
+            if (Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+
+            function playSound() {
+                if (soundElement) {
+                    soundElement.play().catch(e => console.log("Sound play error:", e));
+                }
+            }
+
+            function showBrowserNotification(title, message, ticketId) {
+                if (Notification.permission === 'granted') {
+                    const options = {
+                        body: message,
+                        dir: 'rtl'
+                    };
+                    const notification = new Notification(title, options);
+                    notification.onclick = function() {
+                        window.focus();
+                        if (ticketId) {
+                            window.location.href = `/tickets/${ticketId}`;
+                        } else {
+                            window.location.href = `/notifications`;
+                        }
+                    };
+                    setTimeout(() => notification.close(), 5000);
+                }
+            }
+
+            function renderNotificationItem(n) {
+                const config = typeConfig[n.notification_type] || typeConfig['Information'];
+                const readStyle = n.is_read ? 'opacity: 0.65;' : 'background-color: #f8fafc; font-weight: 600; border-right: 3px solid #2563eb;';
+                const linkUrl = n.related_ticket_id ? `/tickets/${n.related_ticket_id}` : '/notifications';
+                
+                return `
+                    <div class="list-group-item list-group-item-action d-flex align-items-start gap-2 border-0 border-bottom py-2.5 px-3" style="${readStyle} cursor: pointer;" onclick="handleNotificationClick(${n.id}, '${linkUrl}')">
+                        <div class="d-flex align-items-center justify-content-center rounded-circle p-1" style="background: rgba(37, 99, 235, 0.05); width: 28px; height: 28px; min-width: 28px;">
+                            <i class="bi ${config.icon}" style="font-size: 0.95rem;"></i>
+                        </div>
+                        <div class="flex-grow-1" style="min-width: 0;">
+                            <div class="text-slate-800 fw-bold text-truncate" style="font-size: 0.75rem;">${n.title}</div>
+                            <div class="text-slate-500 text-xs text-truncate" style="font-size: 0.72rem; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${n.message}</div>
+                            <span class="text-slate-400" style="font-size: 0.65rem;"><i class="bi bi-clock"></i> ${n.created_at}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            window.handleNotificationClick = function(id, url) {
+                fetch(`/notifications/api/${id}/read`, { method: 'POST' })
+                    .then(() => {
+                        window.location.href = url;
+                    })
+                    .catch(() => {
+                        window.location.href = url;
+                    });
+            };
+
+            function fetchRecentNotifications() {
+                fetch('/notifications/api/recent')
+                    .then(r => r.json())
+                    .then(data => {
+                        unreadCount = data.unread_count;
+                        updateBadge(unreadCount);
+
+                        if (data.notifications.length === 0) {
+                            listContainer.innerHTML = `
+                                <div class="text-center py-4 text-muted text-xs">
+                                    <i class="bi bi-bell-slash fs-4 d-block mb-1 text-slate-300"></i>
+                                    لا توجد إشعارات جديدة حالياً
+                                </div>
+                            `;
+                        } else {
+                            listContainer.innerHTML = data.notifications.map(n => renderNotificationItem(n)).join('');
+                        }
+                    })
+                    .catch(e => console.error("Error fetching notifications:", e));
+            }
+
+            function updateBadge(count) {
+                if (count > 0) {
+                    badge.innerText = count > 99 ? '+99' : count;
+                    badge.style.display = 'inline-block';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+
+            if (markAllReadBtn) {
+                markAllReadBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    fetch('/notifications/api/read-all', { method: 'POST' })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.success) {
+                                unreadCount = 0;
+                                updateBadge(0);
+                                fetchRecentNotifications();
+                            }
+                        });
+                });
+            }
+
+            function connectWebSocket() {
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${protocol}//${window.location.host}/notifications/ws`;
+                
+                ws = new WebSocket(wsUrl);
+
+                ws.onopen = function() {
+                    console.log("WebSocket connected successfully to notifications");
+                };
+
+                ws.onmessage = function(event) {
+                    const data = JSON.parse(event.data);
+                    
+                    unreadCount += 1;
+                    updateBadge(unreadCount);
+                    fetchRecentNotifications();
+
+                    // Show modern inside-app toast
+                    showInAppToast(data);
+
+                    if (data.settings && data.settings.sound_notifications) {
+                        playSound();
+                    }
+
+                    if (data.settings && data.settings.browser_notifications) {
+                        showBrowserNotification(data.title, data.message, data.related_ticket_id);
+                    }
+                };
+
+                ws.onclose = function() {
+                    console.log("WebSocket disconnected. Retrying in 10 seconds...");
+                    setTimeout(connectWebSocket, 10000);
+                };
+
+                ws.onerror = function(err) {
+                    console.error("WebSocket error:", err);
+                    ws.close();
+                };
+            }
+
+            // Initialize
+            fetchRecentNotifications();
+            connectWebSocket();
+
+            // Lightweight Polling Fallback
+            setInterval(function() {
+                if (!ws || ws.readyState !== WebSocket.OPEN) {
+                    fetchRecentNotifications();
+                }
+            }, 15000);
+        });
+    </script>
+</body>
+</html>

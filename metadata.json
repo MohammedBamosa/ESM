@@ -1,0 +1,6 @@
+{
+  "name": "IT Help Desk",
+  "description": "IT Help Desk management system with ticket workflows, user roles, approval levels, and attachments, built with FastAPI and Bootstrap.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}تسجيل الدخول - نظام الدعم الفني{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 60vh;">
+    <div class="col-md-6 col-lg-5">
+        <div class="card p-4">
+            <div class="text-center mb-4">
+                <i class="bi bi-shield-lock-fill text-primary" style="font-size: 3.5rem;"></i>
+                <h3 class="mt-2 fw-bold text-cairo">تسجيل الدخول</h3>
+                <p class="text-muted small">الرجاء إدخال بيانات حسابك للوصول إلى النظام</p>
+            </div>
+
+            {% if error %}
+            <div class="alert alert-danger d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            <form action="/auth/login" method="POST">
+                <div class="mb-3">
+                    <label for="username" class="form-label fw-bold">اسم المستخدم</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                        <input type="text" class="form-control" id="username" name="username" placeholder="مثال: admin" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between">
+                        <label for="password" class="form-label fw-bold">كلمة المرور</label>
+                    </div>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-key"></i></span>
+                        <input type="password" class="form-control" id="password" name="password" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-full w-100 py-2"><i class="bi bi-box-arrow-in-right me-1"></i> تسجيل الدخول</button>
+            </form>
+
+            <div class="mt-4 text-center">
+                <p class="mb-0 text-muted small">ليس لديك حساب؟ <a href="/auth/register" class="fw-bold text-decoration-none">إنشاء حساب جديد من هنا</a></p>
+            </div>
+        </div>
+
+        <!-- تلميحات التجربة والاختبار لمساعدتك في التعلم -->
+        <div class="card mt-4 bg-light border-0">
+            <div class="card-body">
+                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-info-circle-fill me-1"></i> حسابات جاهزة للتجربة والتعلم:</h6>
+                <div class="table-responsive small">
+                    <table class="table table-sm table-borderless mb-0">
+                        <thead>
+                            <tr class="border-bottom">
+                                <th>اسم المستخدم</th>
+                                <th>كلمة المرور</th>
+                                <th>الصلاحية (الرول)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>admin</code></td>
+                                <td><code>admin123</code></td>
+                                <td><span class="badge bg-danger">Admin</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>manager</code></td>
+                                <td><code>manager123</code></td>
+                                <td><span class="badge bg-warning text-dark">Manager</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>support</code></td>
+                                <td><code>support123</code></td>
+                                <td><span class="badge bg-info text-dark">IT Support</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>user</code></td>
+                                <td><code>user123</code></td>
+                                <td><span class="badge bg-secondary">User</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

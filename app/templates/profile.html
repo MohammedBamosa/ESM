@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}الملف الشخصي - نظام الدعم الفني{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- معلومات الحساب -->
+    <div class="col-md-5 mb-4">
+        <div class="card p-4 h-100">
+            <div class="text-center mb-4">
+                <i class="bi bi-person-badge text-primary" style="font-size: 4rem;"></i>
+                <h4 class="fw-bold mt-2 text-cairo">{{ current_user.full_name }}</h4>
+                <p class="text-muted">{{ current_user.department }}</p>
+            </div>
+            
+            <hr>
+
+            <div class="mb-3">
+                <span class="text-muted d-block small">اسم المستخدم</span>
+                <span class="fw-bold fs-5 text-dark">@{{ current_user.username }}</span>
+            </div>
+
+            <div class="mb-3">
+                <span class="text-muted d-block small">نوع الحساب والمسؤولية في النظام</span>
+                <span class="badge bg-primary fs-6 mt-1">{{ current_user.role }}</span>
+            </div>
+
+            <div class="mb-3">
+                <span class="text-muted d-block small">القسم التابع له</span>
+                <span class="fw-bold text-dark fs-6">{{ current_user.department }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- تعديل كلمة المرور -->
+    <div class="col-md-7 mb-4">
+        <div class="card p-4 h-100">
+            <h4 class="fw-bold text-cairo mb-3"><i class="bi bi-key-fill text-warning me-1"></i> تغيير كلمة المرور</h4>
+            <p class="text-muted small">حافظ على أمان حسابك عن طريق تغيير كلمة المرور بشكل دوري</p>
+            
+            <hr>
+
+            {% if error %}
+            <div class="alert alert-danger d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            {% if success %}
+            <div class="alert alert-success d-flex align-items-center" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>
+                <div>{{ success }}</div>
+            </div>
+            {% endif %}
+
+            <form action="/auth/profile" method="POST">
+                <div class="mb-3">
+                    <label for="current_password" class="form-label fw-bold">كلمة المرور الحالية</label>
+                    <input type="password" class="form-control" id="current_password" name="current_password" placeholder="••••••••" required>
+                </div>
+
+                <div class="mb-4">
+                    <label for="new_password" class="form-label fw-bold">كلمة المرور الجديدة</label>
+                    <input type="password" class="form-control" id="new_password" name="new_password" placeholder="••••••••" required>
+                    <div class="form-text small">تأكد من اختيار كلمة مرور قوية وسهلة التذكر بالنسبة لك.</div>
+                </div>
+
+                <button type="submit" class="btn btn-warning text-dark w-100"><i class="bi bi-arrow-repeat me-1"></i> تحديث كلمة المرور</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

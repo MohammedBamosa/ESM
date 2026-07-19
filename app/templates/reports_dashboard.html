@@ -1,0 +1,740 @@
+{% extends "base.html" %}
+
+{% block title %}لوحة التقارير والمؤشرات - نظام الدعم الفني{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- عنوان الصفحة الرئيسي -->
+    <div class="col-12 mb-4 d-flex justify-content-between align-items-center flex-wrap">
+        <div>
+            <h2 class="fw-bold text-cairo text-dark mb-1"><i class="bi bi-graph-up-arrow text-primary me-2"></i> لوحة التقارير والتحليلات المتقدمة</h2>
+            <p class="text-muted small mb-0">تحليل كفاءة فريق الدعم الفني، وإنتاجية الموظفين، وتقارير تفصيلية شاملة للمؤسسة</p>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-sm-0">
+            <!-- أزرار التصدير والطباعة -->
+            <a href="/reports/export/excel?report_type={{ report_type }}&date_from={{ date_from }}&date_to={{ date_to }}&department={{ selected_department }}&category={{ selected_category }}&status_val={{ selected_status }}&priority={{ selected_priority }}&assigned_to_id={{ selected_assigned_to }}&manager_id={{ selected_manager_id }}&user_id={{ selected_user_id }}" 
+               class="btn btn-outline-success d-flex align-items-center gap-2 fw-bold" target="_blank">
+                <i class="bi bi-file-earmark-excel-fill fs-5"></i>
+                <span>تصدير إكسل (.xlsx)</span>
+            </a>
+            <a href="/reports/print?report_type={{ report_type }}&date_from={{ date_from }}&date_to={{ date_to }}&department={{ selected_department }}&category={{ selected_category }}&status_val={{ selected_status }}&priority={{ selected_priority }}&assigned_to_id={{ selected_assigned_to }}&manager_id={{ selected_manager_id }}&user_id={{ selected_user_id }}" 
+               class="btn btn-outline-danger d-flex align-items-center gap-2 fw-bold" target="_blank">
+                <i class="bi bi-file-earmark-pdf-fill fs-5"></i>
+                <span>تصدير PDF / طباعة</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- كروت المؤشرات السريعة (KPIs) -->
+    <div class="col-12 mb-4">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="card p-3 border-primary border-start border-4 shadow-sm bg-white">
+                    <span class="text-muted small fw-semibold">إجمالي التذاكر (المفلترة)</span>
+                    <h2 class="fw-bold text-dark text-cairo mt-1 mb-0">{{ total_filtered_tickets }}</h2>
+                    <span class="text-xs text-primary mt-1 d-block"><i class="bi bi-ticket-perforation-fill"></i> تذاكر مدرجة بالفلترة</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-3 border-success border-start border-4 shadow-sm bg-white">
+                    <span class="text-muted small fw-semibold">متوسط وقت حل المشاكل</span>
+                    <h2 class="fw-bold text-dark text-cairo mt-1 mb-0 text-success">{{ avg_resolution }}</h2>
+                    <span class="text-xs text-muted mt-1 d-block"><i class="bi bi-clock-history"></i> من الفتح وحتى الإغلاق/الاكتمال</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-3 border-warning border-start border-4 shadow-sm bg-white">
+                    <span class="text-muted small fw-semibold">متوسط وقت موافقة المدير</span>
+                    <h2 class="fw-bold text-dark text-cairo mt-1 mb-0 text-warning">{{ avg_approval }}</h2>
+                    <span class="text-xs text-muted mt-1 d-block"><i class="bi bi-shield-check"></i> للطلبات الحساسة والخاصة</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-3 border-info border-start border-4 shadow-sm bg-white">
+                    <span class="text-muted small fw-semibold">المستخدمين النشطين</span>
+                    <h2 class="fw-bold text-dark text-cairo mt-1 mb-0 text-info">{{ active_users }} / {{ total_users }}</h2>
+                    <span class="text-xs text-muted mt-1 d-block"><i class="bi bi-people-fill"></i> الحسابات المفعلة بالنظام حالياً</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- لوحة التحكم بالفلاتر التراكمية (Compound Filters) -->
+    <div class="col-12 mb-4">
+        <div class="card p-4 shadow-sm">
+            <h5 class="fw-bold text-dark text-cairo mb-3"><i class="bi bi-funnel-fill text-primary"></i> فلاتر تصفية التقارير التراكمية</h5>
+            <form method="GET" action="/reports/dashboard" class="row g-3">
+                <input type="hidden" name="report_type" value="{{ report_type }}">
+                
+                <!-- تاريخ من -->
+                <div class="col-md-3">
+                    <label for="date_from" class="form-label small fw-bold text-muted">تاريخ البداية (من)</label>
+                    <input type="date" id="date_from" name="date_from" class="form-control form-control-sm" value="{{ date_from }}">
+                </div>
+                
+                <!-- تاريخ إلى -->
+                <div class="col-md-3">
+                    <label for="date_to" class="form-label small fw-bold text-muted">تاريخ النهاية (إلى)</label>
+                    <input type="date" id="date_to" name="date_to" class="form-control form-control-sm" value="{{ date_to }}">
+                </div>
+
+                <!-- القسم -->
+                <div class="col-md-3">
+                    <label for="department" class="form-label small fw-bold text-muted">القسم الإداري</label>
+                    <select id="department" name="department" class="form-select form-select-sm" {% if current_user.role == 'Manager' %}disabled{% endif %}>
+                        <option value="all" {% if selected_department == 'all' %}selected{% endif %}>-- كل الأقسام --</option>
+                        {% for d in departments %}
+                        <option value="{{ d }}" {% if selected_department == d or (current_user.role == 'Manager' and current_user.department == d) %}selected{% endif %}>{{ d }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- تصنيف التذكرة -->
+                <div class="col-md-3">
+                    <label for="category" class="form-label small fw-bold text-muted">تصنيف/نوع التذكرة</label>
+                    <select id="category" name="category" class="form-select form-select-sm">
+                        <option value="all" {% if selected_category == 'all' %}selected{% endif %}>-- كل التصنيفات --</option>
+                        {% for c in categories %}
+                        <option value="{{ c }}" {% if selected_category == c %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- الحالة -->
+                <div class="col-md-3">
+                    <label for="status_val" class="form-label small fw-bold text-muted">حالة التذكرة</label>
+                    <select id="status_val" name="status_val" class="form-select form-select-sm">
+                        <option value="all" {% if selected_status == 'all' %}selected{% endif %}>-- كل الحالات --</option>
+                        {% for s in statuses %}
+                        <option value="{{ s }}" {% if selected_status == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- الأولوية -->
+                <div class="col-md-3">
+                    <label for="priority" class="form-label small fw-bold text-muted">الأولوية والخطورة</label>
+                    <select id="priority" name="priority" class="form-select form-select-sm">
+                        <option value="all" {% if selected_priority == 'all' %}selected{% endif %}>-- كل الأولويات --</option>
+                        {% for p in priorities %}
+                        <option value="{{ p }}" {% if selected_priority == p %}selected{% endif %}>{{ p }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- المهندس المسؤول -->
+                <div class="col-md-3">
+                    <label for="assigned_to_id" class="form-label small fw-bold text-muted">المهندس الفني المسؤول</label>
+                    <select id="assigned_to_id" name="assigned_to_id" class="form-select form-select-sm">
+                        <option value="0" {% if selected_assigned_to == 0 %}selected{% endif %}>-- كل الفنيين --</option>
+                        {% for tech in technicians %}
+                        <option value="{{ tech.id }}" {% if selected_assigned_to == tech.id %}selected{% endif %}>{{ tech.full_name }} ({{ tech.role }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- المدير المباشر لمقدم الطلب -->
+                <div class="col-md-3">
+                    <label for="manager_id" class="form-label small fw-bold text-muted">المدير المعتمد للموظف</label>
+                    <select id="manager_id" name="manager_id" class="form-select form-select-sm">
+                        <option value="0" {% if selected_manager_id == 0 %}selected{% endif %}>-- كل المدراء --</option>
+                        {% for m in managers %}
+                        <option value="{{ m.id }}" {% if selected_manager_id == m.id %}selected{% endif %}>{{ m.full_name }} ({{ m.department }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- الموظف مقدم الطلب -->
+                <div class="col-md-3">
+                    <label for="user_id" class="form-label small fw-bold text-muted">الموظف مقدم الطلب</label>
+                    <select id="user_id" name="user_id" class="form-select form-select-sm">
+                        <option value="0" {% if selected_user_id == 0 %}selected{% endif %}>-- كل الموظفين --</option>
+                        {% for emp in employees %}
+                        <option value="{{ emp.id }}" {% if selected_user_id == emp.id %}selected{% endif %}>{{ emp.full_name }} ({{ emp.department }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- أزرار الإجراءات للفلترة والتصفير -->
+                <div class="col-md-3 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm flex-fill fw-bold py-2"><i class="bi bi-funnel-fill me-1"></i> تطبيق التصفية</button>
+                    <a href="/reports/dashboard?report_type={{ report_type }}" class="btn btn-outline-secondary btn-sm py-2" title="إعادة تعيين"><i class="bi bi-arrow-counterclockwise"></i></a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- شريط تصفح أنواع التقارير المطلوبة -->
+    <div class="col-12 mb-4">
+        <ul class="nav nav-pills bg-white p-2 rounded shadow-sm gap-2">
+            <li class="nav-item">
+                <a class="nav-link fw-bold text-cairo text-sm {% if report_type == 'tickets' %}active bg-primary{% else %}text-muted{% endif %}" 
+                   href="/reports/dashboard?report_type=tickets&date_from={{ date_from }}&date_to={{ date_to }}&department={{ selected_department }}&category={{ selected_category }}&status_val={{ selected_status }}&priority={{ selected_priority }}&assigned_to_id={{ selected_assigned_to }}&manager_id={{ selected_manager_id }}&user_id={{ selected_user_id }}">
+                    <i class="bi bi-ticket-perforation me-1"></i> تقرير التذاكر الشامل
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link fw-bold text-cairo text-sm {% if report_type == 'users' %}active bg-primary{% else %}text-muted{% endif %}" 
+                   href="/reports/dashboard?report_type=users&date_from={{ date_from }}&date_to={{ date_to }}&department={{ selected_department }}&category={{ selected_category }}&status_val={{ selected_status }}&priority={{ selected_priority }}&assigned_to_id={{ selected_assigned_to }}&manager_id={{ selected_manager_id }}&user_id={{ selected_user_id }}">
+                    <i class="bi bi-people me-1"></i> تقرير حسابات المستخدمين
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link fw-bold text-cairo text-sm {% if report_type == 'departments' %}active bg-primary{% else %}text-muted{% endif %}" 
+                   href="/reports/dashboard?report_type=departments&date_from={{ date_from }}&date_to={{ date_to }}&department={{ selected_department }}&category={{ selected_category }}&status_val={{ selected_status }}&priority={{ selected_priority }}&assigned_to_id={{ selected_assigned_to }}&manager_id={{ selected_manager_id }}&user_id={{ selected_user_id }}">
+                    <i class="bi bi-building-fill me-1"></i> تقرير الأقسام والتصنيفات
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link fw-bold text-cairo text-sm {% if report_type == 'performance' %}active bg-primary{% else %}text-muted{% endif %}" 
+                   href="/reports/dashboard?report_type=performance&date_from={{ date_from }}&date_to={{ date_to }}&department={{ selected_department }}&category={{ selected_category }}&status_val={{ selected_status }}&priority={{ selected_priority }}&assigned_to_id={{ selected_assigned_to }}&manager_id={{ selected_manager_id }}&user_id={{ selected_user_id }}">
+                    <i class="bi bi-speedometer me-1"></i> تقارير الأداء ومؤشرات العمل
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- عرض البيانات بناءً على التبويب المختار -->
+    <div class="col-12 mb-4">
+        <div class="card p-4 shadow-sm">
+            {% if report_type == "tickets" %}
+            <!-- 1. تقرير التذاكر الشامل -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold text-dark text-cairo m-0"><i class="bi bi-list-task text-primary me-1"></i> قائمة طلبات تذاكر الدعم الفني</h4>
+                <span class="badge bg-primary px-3 py-1.5">{{ total_filtered_tickets }} تذكرة مستخرجة</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="fw-bold text-dark text-center" style="width: 80px;">رقم التذكرة</th>
+                            <th scope="col" class="fw-bold text-dark">عنوان التذكرة</th>
+                            <th scope="col" class="fw-bold text-dark">التصنيف</th>
+                            <th scope="col" class="fw-bold text-dark">الأولوية</th>
+                            <th scope="col" class="fw-bold text-dark">الحالة</th>
+                            <th scope="col" class="fw-bold text-dark">مقدم الطلب</th>
+                            <th scope="col" class="fw-bold text-dark">القسم</th>
+                            <th scope="col" class="fw-bold text-dark">المهندس الفني</th>
+                            <th scope="col" class="fw-bold text-dark">تاريخ الإنشاء</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if not tickets %}
+                        <tr>
+                            <td colspan="9" class="text-center py-4 text-muted">
+                                <i class="bi bi-ticket-perforation fs-2 d-block mb-2 text-secondary"></i>
+                                لم يتم العثور على تذاكر تطابق الفلاتر المحددة حالياً.
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% for t in tickets %}
+                        <tr>
+                            <td class="text-center font-mono text-dark fw-bold">#{{ t.id }}</td>
+                            <td>
+                                <a href="/tickets/{{ t.id }}" class="text-decoration-none text-primary fw-bold text-truncate d-block" style="max-width: 250px;" target="_blank">
+                                    {{ t.title }}
+                                </a>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ t.ticket_type }}</span></td>
+                            <td>
+                                {% if t.priority == "عالي" %}
+                                <span class="badge bg-danger">عالي</span>
+                                {% elif t.priority == "متوسط" %}
+                                <span class="badge bg-warning text-dark">متوسط</span>
+                                {% else %}
+                                <span class="badge bg-success">منخفض</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if t.status == "جديد" %}
+                                <span class="badge bg-info text-dark">جديد</span>
+                                {% elif t.status == "قيد الموافقة" %}
+                                <span class="badge bg-warning text-dark">قيد الموافقة</span>
+                                {% elif t.status == "قيد التنفيذ" %}
+                                <span class="badge bg-primary">قيد التنفيذ</span>
+                                {% elif t.status == "مكتمل" %}
+                                <span class="badge bg-success">مكتمل</span>
+                                {% elif t.status == "مغلق" %}
+                                <span class="badge bg-dark">مغلق</span>
+                                {% else %}
+                                <span class="badge bg-danger">مرفوض من المدير</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="fw-semibold">{{ t.creator.full_name }}</span></td>
+                            <td><span class="badge bg-light text-secondary border">{{ t.creator.department }}</span></td>
+                            <td>
+                                {% if t.assigned_to %}
+                                <span class="text-info fw-semibold"><i class="bi bi-person-gear"></i> {{ t.assigned_to.full_name }}</span>
+                                {% else %}
+                                <span class="text-muted small"><em>غير معين</em></span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted font-mono">{{ t.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- الترقيم (Pagination) -->
+            {% if total_pages > 1 %}
+            <nav class="mt-4">
+                <ul class="pagination pagination-sm justify-content-center">
+                    <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="/reports/dashboard?report_type=tickets&page={{ page-1 }}&date_from={{ date_from }}&date_to={{ date_to }}&department={{ selected_department }}&category={{ selected_category }}&status_val={{ selected_status }}&priority={{ selected_priority }}&assigned_to_id={{ selected_assigned_to }}&manager_id={{ selected_manager_id }}&user_id={{ selected_user_id }}">السابق</a>
+                    </li>
+                    {% for p in range(1, total_pages + 1) %}
+                    <li class="page-item {% if page == p %}active{% endif %}">
+                        <a class="page-link" href="/reports/dashboard?report_type=tickets&page={{ p }}&date_from={{ date_from }}&date_to={{ date_to }}&department={{ selected_department }}&category={{ selected_category }}&status_val={{ selected_status }}&priority={{ selected_priority }}&assigned_to_id={{ selected_assigned_to }}&manager_id={{ selected_manager_id }}&user_id={{ selected_user_id }}">{{ p }}</a>
+                    </li>
+                    {% endfor %}
+                    <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                        <a class="page-link" href="/reports/dashboard?report_type=tickets&page={{ page+1 }}&date_from={{ date_from }}&date_to={{ date_to }}&department={{ selected_department }}&category={{ selected_category }}&status_val={{ selected_status }}&priority={{ selected_priority }}&assigned_to_id={{ selected_assigned_to }}&manager_id={{ selected_manager_id }}&user_id={{ selected_user_id }}">التالي</a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% elif report_type == "users" %}
+            <!-- 2. تقرير المستخدمين والموظفين -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold text-dark text-cairo m-0"><i class="bi bi-people-fill text-primary me-1"></i> تقرير حسابات مستخدمي النظام ومسؤولياتهم</h4>
+                <span class="badge bg-primary px-3 py-1.5">{{ total_users }} مستخدم متاح</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="fw-bold text-dark">الاسم الكامل</th>
+                            <th scope="col" class="fw-bold text-dark">اسم المستخدم</th>
+                            <th scope="col" class="fw-bold text-dark">القسم الإداري</th>
+                            <th scope="col" class="fw-bold text-dark">الصلاحية في النظام</th>
+                            <th scope="col" class="fw-bold text-dark">المدير المباشر</th>
+                            <th scope="col" class="fw-bold text-dark text-center">حالة الحساب</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users_list %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center text-white font-bold" style="width: 32px; height: 32px; background-color: #475569;">
+                                        {{ u.full_name[0] if u.full_name else 'U' }}
+                                    </div>
+                                    <span class="fw-bold text-dark">{{ u.full_name }}</span>
+                                </div>
+                            </td>
+                            <td class="font-mono text-muted text-xs">{{ u.username }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ u.department }}</span></td>
+                            <td>
+                                {% if u.role == "Admin" %}
+                                <span class="badge bg-danger">مدير النظام (Admin)</span>
+                                {% elif u.role == "Manager" %}
+                                <span class="badge bg-warning text-dark">مدير قسم (Manager)</span>
+                                {% elif u.role == "IT Support" %}
+                                <span class="badge bg-primary">دعم فني (IT Support)</span>
+                                {% else %}
+                                <span class="badge bg-secondary">موظف (User)</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.manager %}
+                                <span class="text-success fw-semibold"><i class="bi bi-person-workspace me-1"></i> {{ u.manager.full_name }}</span>
+                                {% else %}
+                                <span class="text-muted small"><em>بدون مدير مباشر</em></span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if u.is_active %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">نشط</span>
+                                {% else %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">معطل</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% elif report_type == "departments" %}
+            <!-- 3. تقرير الأقسام والمؤشرات المجمعة -->
+            <h4 class="fw-bold text-dark text-cairo mb-4"><i class="bi bi-building-fill text-primary me-1"></i> تقرير التذاكر المجمعة حسب الأقسام الإدارية</h4>
+            
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="fw-bold text-dark text-end">اسم القسم</th>
+                            <th scope="col" class="fw-bold text-dark">إجمالي التذاكر</th>
+                            <th scope="col" class="fw-bold text-info">جديد</th>
+                            <th scope="col" class="fw-bold text-warning">قيد الموافقة</th>
+                            <th scope="col" class="fw-bold text-primary">قيد التنفيذ</th>
+                            <th scope="col" class="fw-bold text-success">مكتمل</th>
+                            <th scope="col" class="fw-bold text-dark">مغلق</th>
+                            <th scope="col" class="fw-bold text-danger">مرفوض من المدير</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ds in dept_stats %}
+                        <tr>
+                            <td class="fw-bold text-dark text-end">{{ ds.name }}</td>
+                            <td class="fw-bold font-mono text-dark">{{ ds.total }}</td>
+                            <td class="font-mono text-info fw-semibold">{{ ds.new }}</td>
+                            <td class="font-mono text-warning fw-semibold">{{ ds.pending }}</td>
+                            <td class="font-mono text-primary fw-semibold">{{ ds.in_progress }}</td>
+                            <td class="font-mono text-success fw-semibold">{{ ds.completed }}</td>
+                            <td class="font-mono text-dark fw-semibold">{{ ds.closed }}</td>
+                            <td class="font-mono text-danger fw-semibold">{{ ds.rejected }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% elif report_type == "performance" %}
+            <!-- 4. تقرير الأداء والمؤشرات العامة -->
+            <h4 class="fw-bold text-dark text-cairo mb-4"><i class="bi bi-award-fill text-primary me-1"></i> مؤشرات أداء فريق الدعم الفني وتفاعل الموظفين</h4>
+            
+            <div class="row g-4 text-dark">
+                <!-- إنتاجية ومسؤولية الفنيين -->
+                <div class="col-md-6">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-cairo text-primary border-bottom pb-2 mb-3"><i class="bi bi-people-fill"></i> إنتاجية ومسؤولية فريق الدعم الفني</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle table-hover">
+                                <thead>
+                                    <tr>
+                                        <th class="fw-bold text-dark">الاسم</th>
+                                        <th class="fw-bold text-dark text-center">إجمالي المعين</th>
+                                        <th class="fw-bold text-dark text-center">تم حله</th>
+                                        <th class="fw-bold text-dark text-center">قيد العمل</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for tech in tech_workload %}
+                                    <tr>
+                                        <td class="fw-bold">{{ tech.name }}</td>
+                                        <td class="text-center font-mono">{{ tech.assigned }}</td>
+                                        <td class="text-center font-mono text-success fw-bold">{{ tech.completed }}</td>
+                                        <td class="text-center font-mono text-warning fw-bold">{{ tech.active }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الموظفين الأكثر فتحاً للتذاكر -->
+                <div class="col-md-3">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-cairo text-success border-bottom pb-2 mb-3"><i class="bi bi-person-fill-add"></i> الموظفين الأكثر طلباً</h6>
+                        <ul class="list-group list-group-flush">
+                            {% if not top_creators %}
+                            <li class="list-group-item text-center text-muted small py-3">لا توجد بيانات كافية حالياً</li>
+                            {% endif %}
+                            {% for tc in top_creators %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                                <span class="fw-semibold small text-truncate" style="max-width: 140px;">{{ tc.name }}</span>
+                                <span class="badge bg-success">{{ tc.count }} طلب</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- تصنيفات التذاكر الأكثر طلباً -->
+                <div class="col-md-3">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-cairo text-danger border-bottom pb-2 mb-3"><i class="bi bi-tags-fill"></i> التصنيفات الأكثر طلباً</h6>
+                        <ul class="list-group list-group-flush">
+                            {% if not top_categories %}
+                            <li class="list-group-item text-center text-muted small py-3">لا توجد بيانات كافية حالياً</li>
+                            {% endif %}
+                            {% for tc in top_categories %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                                <span class="fw-semibold small text-truncate" style="max-width: 140px;">{{ tc.name }}</span>
+                                <span class="badge bg-danger">{{ tc.count }} طلب</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- لوحة الرسوم البيانية التفاعلية (7 رسوم بيانية تفاعلية كاملة معاً) -->
+    <div class="col-12 mb-4">
+        <div class="card p-4 shadow-sm bg-white">
+            <h4 class="fw-bold text-dark text-cairo mb-4"><i class="bi bi-pie-chart-fill text-primary"></i> الرسوم البيانية التفاعلية والتحليل البصري</h4>
+            
+            <div class="row g-4">
+                <!-- 1. التذاكر حسب الحالة -->
+                <div class="col-md-4">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-dark small mb-3 text-center"><i class="bi bi-info-circle"></i> التذاكر حسب الحالة</h6>
+                        <div style="height: 220px; position: relative;">
+                            <canvas id="chartStatus"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. التذاكر حسب الأولوية -->
+                <div class="col-md-4">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-dark small mb-3 text-center"><i class="bi bi-exclamation-triangle"></i> التذاكر حسب الأولوية</h6>
+                        <div style="height: 220px; position: relative;">
+                            <canvas id="chartPriority"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. التذاكر حسب الأقسام -->
+                <div class="col-md-4">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-dark small mb-3 text-center"><i class="bi bi-building"></i> التذاكر حسب الأقسام</h6>
+                        <div style="height: 220px; position: relative;">
+                            <canvas id="chartDept"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. التصنيفات الأكثر طلباً -->
+                <div class="col-md-6">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-dark small mb-3 text-center"><i class="bi bi-tags"></i> تصنيفات التذاكر الأكثر طلباً</h6>
+                        <div style="height: 250px; position: relative;">
+                            <canvas id="chartCategory"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. إنتاجية الفنيين الفردية -->
+                <div class="col-md-6">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-dark small mb-3 text-center"><i class="bi bi-person-gear"></i> أداء وإنتاجية فنيي الدعم الفني</h6>
+                        <div style="height: 250px; position: relative;">
+                            <canvas id="chartTech"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. التذاكر اليومية خلال آخر 15 يوم -->
+                <div class="col-md-6">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-dark small mb-3 text-center"><i class="bi bi-calendar-day"></i> معدل فتح التذاكر اليومي (آخر 15 يوماً)</h6>
+                        <div style="height: 240px; position: relative;">
+                            <canvas id="chartDaily"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. التذاكر الشهرية لآخر 6 شهور -->
+                <div class="col-md-6">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-dark small mb-3 text-center"><i class="bi bi-calendar-range"></i> توزيع حجم التذاكر شهرياً (آخر 6 شهور)</h6>
+                        <div style="height: 240px; position: relative;">
+                            <canvas id="chartMonthly"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- استدعاء مكتبة Chart.js عبر CDN بشكل آمن لتشغيل الرسوم البيانية -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // تنسيق وتعبئة البيانات القادمة من الباك-إند
+    const statusLabels = {{ chart_status_labels | tojson }};
+    const statusData = {{ chart_status_data | tojson }};
+    
+    const priorityLabels = {{ chart_priority_labels | tojson }};
+    const priorityData = {{ chart_priority_data | tojson }};
+    
+    const deptLabels = {{ chart_dept_labels | tojson }};
+    const deptData = {{ chart_dept_data | tojson }};
+    
+    const dailyLabels = {{ chart_daily_labels | tojson }};
+    const dailyData = {{ chart_daily_data | tojson }};
+    
+    const monthlyLabels = {{ chart_monthly_labels | tojson }};
+    const monthlyData = {{ chart_monthly_data | tojson }};
+
+    const topCatLabels = [{% for tc in top_categories %}"{{ tc.name }}",{% endfor %}];
+    const topCatData = [{% for tc in top_categories %}{{ tc.count }},{% endfor %}];
+
+    const techNames = [{% for t in tech_workload %}"{{ t.name }}",{% endfor %}];
+    const techCompleted = [{% for t in tech_workload %}{{ t.completed }},{% endfor %}];
+    const techActive = [{% for t in tech_workload %}{{ t.active }},{% endfor %}];
+
+    // 1. شارت الحالات (Doughnut)
+    new Chart(document.getElementById('chartStatus'), {
+        type: 'doughnut',
+        data: {
+            labels: statusLabels,
+            datasets: [{
+                data: statusData,
+                backgroundColor: ['#0ea5e9', '#eab308', '#2563eb', '#22c55e', '#64748b', '#ef4444']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Cairo' } } }
+            }
+        }
+    });
+
+    // 2. شارت الأولويات (Pie)
+    new Chart(document.getElementById('chartPriority'), {
+        type: 'pie',
+        data: {
+            labels: priorityLabels,
+            datasets: [{
+                data: priorityData,
+                backgroundColor: ['#ef4444', '#f59e0b', '#10b981']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Cairo' } } }
+            }
+        }
+    });
+
+    // 3. شارت الأقسام (PolarArea)
+    new Chart(document.getElementById('chartDept'), {
+        type: 'polarArea',
+        data: {
+            labels: deptLabels,
+            datasets: [{
+                data: deptData,
+                backgroundColor: ['rgba(37, 99, 235, 0.75)', 'rgba(16, 185, 129, 0.75)', 'rgba(245, 158, 11, 0.75)', 'rgba(239, 68, 68, 0.75)', 'rgba(139, 92, 246, 0.75)', 'rgba(100, 116, 139, 0.75)']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Cairo' } } }
+            }
+        }
+    });
+
+    // 4. شارت التصنيفات الأكثر طلباً (Bar)
+    new Chart(document.getElementById('chartCategory'), {
+        type: 'bar',
+        data: {
+            labels: topCatLabels,
+            datasets: [{
+                label: 'عدد التذاكر المفتوحة بالتصنيف',
+                data: topCatData,
+                backgroundColor: 'rgba(37, 99, 235, 0.8)',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 } }
+            }
+        }
+    });
+
+    // 5. شارت إنتاجية الفنيين (Stacked Bar)
+    new Chart(document.getElementById('chartTech'), {
+        type: 'bar',
+        data: {
+            labels: techNames,
+            datasets: [
+                {
+                    label: 'تذاكر تم حلها',
+                    data: techCompleted,
+                    backgroundColor: '#10b981',
+                    borderRadius: 4
+                },
+                {
+                    label: 'تذاكر قيد العمل حالياً',
+                    data: techActive,
+                    backgroundColor: '#f59e0b',
+                    borderRadius: 4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { font: { family: 'Cairo' } } } },
+            scales: {
+                x: { stacked: true },
+                y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+            }
+        }
+    });
+
+    // 6. شارت التذاكر اليومية (Line)
+    new Chart(document.getElementById('chartDaily'), {
+        type: 'line',
+        data: {
+            labels: dailyLabels,
+            datasets: [{
+                label: 'معدل التذاكر اليومية المفتوحة',
+                data: dailyData,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.15)',
+                fill: true,
+                tension: 0.35,
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 } }
+            }
+        }
+    });
+
+    // 7. شارت التذاكر الشهرية (Line)
+    new Chart(document.getElementById('chartMonthly'), {
+        type: 'line',
+        data: {
+            labels: monthlyLabels,
+            datasets: [{
+                label: 'عدد التذاكر الشهري المفتوح',
+                data: monthlyData,
+                borderColor: '#8b5cf6',
+                backgroundColor: 'rgba(139, 92, 246, 0.15)',
+                fill: true,
+                tension: 0.3,
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 } }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

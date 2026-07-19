@@ -1,0 +1,421 @@
+{% extends "base.html" %}
+
+{% block title %}مركز الإشعارات والتنبيهات{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-2" dir="rtl">
+    <!-- عنوان الصفحة -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold text-slate-800 m-0 text-cairo"><i class="bi bi-bell-fill text-warning me-2"></i> مركز الإشعارات والتنبيهات</h4>
+            <p class="text-muted text-xs m-0 mt-1">تصفح وإدارة كافة التنبيهات والرسائل الواردة إليك من نظام الدعم الفني الفوري.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-primary btn-sm px-3 d-flex align-items-center gap-1.5 rounded-lg" id="markAllReadPageBtn" style="font-size: 0.8rem; border-radius: 8px;">
+                <i class="bi bi-check-all fs-6"></i>
+                <span>تحديد الكل كمقروء</span>
+            </button>
+            <button class="btn btn-outline-danger btn-sm px-3 d-flex align-items-center gap-1.5 rounded-lg" id="deleteAllPageBtn" style="font-size: 0.8rem; border-radius: 8px;">
+                <i class="bi bi-trash3 fs-6"></i>
+                <span>مسح كافة التنبيهات</span>
+            </button>
+            <a href="/notifications/settings" class="btn btn-outline-secondary btn-sm px-3 d-flex align-items-center gap-1.5 rounded-lg" style="font-size: 0.8rem; border-radius: 8px; text-decoration: none;">
+                <i class="bi bi-gear fs-6"></i>
+                <span>إعدادات التنبيهات</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- فلترة وبحث متميز -->
+    <div class="card shadow-sm border-0 mb-3" style="border-radius: 12px;">
+        <div class="card-body p-3">
+            <div class="row g-3 align-items-center">
+                <!-- شريط البحث الفوري -->
+                <div class="col-12 col-lg-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-slate-400" style="border-radius: 0 8px 8px 0;"><i class="bi bi-search"></i></span>
+                        <input type="text" id="notificationSearchInput" class="form-control border-start-0 text-sm" placeholder="ابحث في نص التنبيه أو العنوان..." style="border-radius: 8px 0 0 8px; font-size: 0.85rem; border-color: #cbd5e1;">
+                    </div>
+                </div>
+                <!-- أزرار التبويبات للفرز الفوري والذكي -->
+                <div class="col-12 col-lg-8">
+                    <div class="d-flex flex-wrap gap-1.5 justify-content-lg-start" id="filterTabsContainer">
+                        <button class="btn btn-light btn-sm px-3 rounded-pill active-tab-filter" data-filter="all" style="font-size: 0.78rem; font-weight: 600; transition: all 0.2s;">
+                            الكل <span class="badge bg-secondary ms-1" id="countAll" style="padding: 2px 6px !important;">0</span>
+                        </button>
+                        <button class="btn btn-light btn-sm px-3 rounded-pill" data-filter="unread" style="font-size: 0.78rem; font-weight: 600; transition: all 0.2s;">
+                            غير مقروء <span class="badge bg-danger ms-1" id="countUnread" style="padding: 2px 6px !important;">0</span>
+                        </button>
+                        <button class="btn btn-light btn-sm px-3 rounded-pill" data-filter="approvals" style="font-size: 0.78rem; font-weight: 600; transition: all 0.2s;">
+                            الاعتمادات <span class="badge bg-warning text-dark ms-1" id="countApprovals" style="padding: 2px 6px !important;">0</span>
+                        </button>
+                        <button class="btn btn-light btn-sm px-3 rounded-pill" data-filter="assignments" style="font-size: 0.78rem; font-weight: 600; transition: all 0.2s;">
+                            التكليفات <span class="badge bg-info ms-1" id="countAssignments" style="padding: 2px 6px !important;">0</span>
+                        </button>
+                        <button class="btn btn-light btn-sm px-3 rounded-pill" data-filter="others" style="font-size: 0.78rem; font-weight: 600; transition: all 0.2s;">
+                            أخرى <span class="badge bg-secondary ms-1" id="countOthers" style="padding: 2px 6px !important;">0</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- كرت عرض الإشعارات والتنبيهات المطور -->
+    <div class="card shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
+        <div class="card-body p-0">
+            <!-- منظر فارغ احترافي -->
+            <div id="noNotificationsView" class="text-center py-5 my-3 text-muted {% if notifications %}d-none{% endif %}">
+                <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-3 animate-pulse" style="width: 80px; height: 80px;">
+                    <i class="bi bi-bell-slash text-slate-300" style="font-size: 2.5rem;"></i>
+                </div>
+                <h5 class="fw-bold text-slate-700 text-cairo">لا توجد إشعارات مطابقة</h5>
+                <p class="text-xs text-slate-400">ستظهر هنا الإشعارات والتنبيهات الخاصة بحسابك بمجرد حدوثها.</p>
+            </div>
+
+            {% if notifications %}
+            <div class="list-group list-group-flush" id="allNotificationsList">
+                {% for n in notifications %}
+                {% set config = {
+                    'Success': {'icon': 'bi-check-circle-fill text-success', 'bg': 'bg-success-subtle', 'color': '#10b981'},
+                    'Warning': {'icon': 'bi-exclamation-triangle-fill text-warning', 'bg': 'bg-warning-subtle', 'color': '#f59e0b'},
+                    'Error': {'icon': 'bi-x-circle-fill text-danger', 'bg': 'bg-danger-subtle', 'color': '#ef4444'},
+                    'Information': {'icon': 'bi-info-circle-fill text-primary', 'bg': 'bg-primary-subtle', 'color': '#2563eb'},
+                    'Approval': {'icon': 'bi-shield-lock-fill text-warning', 'bg': 'bg-warning-subtle', 'color': '#f59e0b'},
+                    'Assignment': {'icon': 'bi-person-badge-fill text-info', 'bg': 'bg-info-subtle', 'color': '#06b6d4'}
+                }.get(n.notification_type, {'icon': 'bi-bell-fill text-primary', 'bg': 'bg-light', 'color': '#64748b'}) %}
+                
+                <div class="list-group-item d-flex align-items-center justify-content-between p-3 border-0 border-bottom notification-row {% if not n.is_read %}unread-bg{% endif %}" 
+                     data-id="{{ n.id }}" 
+                     data-type="{{ n.notification_type }}"
+                     data-read="{{ 'true' if n.is_read else 'false' }}"
+                     style="transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); border-right: 4px solid {{ config.color }} !important; cursor: pointer;">
+                    
+                    <div class="d-flex align-items-start gap-3 flex-grow-1" style="min-width: 0; text-align: right;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; min-width: 42px; background-color: rgba(37, 99, 235, 0.05);">
+                            <i class="bi {{ config.icon }}" style="font-size: 1.1rem;"></i>
+                        </div>
+                        <div class="flex-grow-1" style="min-width: 0;">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="fw-bold text-slate-800" style="font-size: 0.9rem;">{{ n.title }}</span>
+                                {% if not n.is_read %}
+                                <span class="badge bg-primary text-xs py-0.5 px-1.5 rounded-pill" style="font-size: 9px !important; color: #fff !important; background-color: #2563eb !important;">جديد</span>
+                                {% endif %}
+                                <span class="badge bg-secondary text-xs font-mono" style="font-size: 9px !important; opacity: 0.85;">{{ n.notification_type }}</span>
+                            </div>
+                            <div class="text-slate-600 text-xs mb-2 notification-message-text" style="line-height: 1.5; white-space: normal;">{{ n.message }}</div>
+                            <div class="text-slate-400 font-mono d-flex align-items-center gap-3 flex-wrap" style="font-size: 10px;">
+                                <span><i class="bi bi-clock me-1"></i> {{ n.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                                {% if n.related_ticket_id %}
+                                <a href="/tickets/{{ n.related_ticket_id }}" class="text-decoration-none text-primary fw-bold hover:underline d-flex align-items-center gap-1" style="font-size: 10px;"><i class="bi bi-ticket-detailed"></i> عرض التذكرة رقم #{{ n.related_ticket_id }}</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2 ms-3 align-items-center">
+                        {% if not n.is_read %}
+                        <button class="btn btn-outline-primary btn-sm py-1 px-2.5 border-0 rounded-lg mark-single-read-btn d-flex align-items-center gap-1" title="تحديد كمقروء" style="font-size: 0.75rem; border-radius: 6px;">
+                            <i class="bi bi-check2"></i>
+                            <span class="d-none d-sm-inline">قراءة</span>
+                        </button>
+                        {% endif %}
+                        <button class="btn btn-outline-danger btn-sm py-1 px-2 border-0 rounded-lg delete-single-btn d-flex align-items-center" title="حذف التنبيه" style="font-size: 0.75rem; border-radius: 6px;">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .unread-bg {
+        background-color: #f8fafc !important;
+    }
+    .notification-row:hover {
+        background-color: #f1f5f9 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+    .active-tab-filter {
+        background-color: #2563eb !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2) !important;
+    }
+    .active-tab-filter .badge {
+        background-color: rgba(255, 255, 255, 0.25) !important;
+        color: #ffffff !important;
+    }
+    .fade-out-item {
+        opacity: 0 !important;
+        transform: translateX(50px) !important;
+        height: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        overflow: hidden !important;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: .5; }
+    }
+    .animate-pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const markAllBtn = document.getElementById('markAllReadPageBtn');
+        const deleteAllBtn = document.getElementById('deleteAllPageBtn');
+        const searchInput = document.getElementById('notificationSearchInput');
+        const tabButtons = document.querySelectorAll('#filterTabsContainer button');
+        
+        let activeFilter = 'all';
+        let searchQuery = '';
+
+        // Update Filter counters initially and on dynamic mutations
+        function updateFilterCounters() {
+            const rows = document.querySelectorAll('.notification-row');
+            let countAll = 0;
+            let countUnread = 0;
+            let countApprovals = 0;
+            let countAssignments = 0;
+            let countOthers = 0;
+
+            rows.forEach(row => {
+                if (row.classList.contains('fade-out-item')) return;
+                
+                countAll++;
+                const isRead = row.getAttribute('data-read') === 'true';
+                const type = row.getAttribute('data-type');
+
+                if (!isRead) countUnread++;
+                if (type === 'Approval') countApprovals++;
+                else if (type === 'Assignment') countAssignments++;
+                else countOthers++;
+            });
+
+            const countAllEl = document.getElementById('countAll');
+            const countUnreadEl = document.getElementById('countUnread');
+            const countApprovalsEl = document.getElementById('countApprovals');
+            const countAssignmentsEl = document.getElementById('countAssignments');
+            const countOthersEl = document.getElementById('countOthers');
+
+            if (countAllEl) countAllEl.innerText = countAll;
+            if (countUnreadEl) countUnreadEl.innerText = countUnread;
+            if (countApprovalsEl) countApprovalsEl.innerText = countApprovals;
+            if (countAssignmentsEl) countAssignmentsEl.innerText = countAssignments;
+            if (countOthersEl) countOthersEl.innerText = countOthers;
+            
+            const noNotif = document.getElementById('noNotificationsView');
+            const list = document.getElementById('allNotificationsList');
+            if (countAll === 0) {
+                if (noNotif) noNotif.classList.remove('d-none');
+                if (list) list.classList.add('d-none');
+            } else {
+                if (noNotif) noNotif.classList.add('d-none');
+                if (list) list.classList.remove('d-none');
+            }
+        }
+
+        // Apply filters (search + tabs)
+        function applyFilters() {
+            const rows = document.querySelectorAll('.notification-row');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                if (row.classList.contains('fade-out-item')) {
+                    row.style.setProperty('display', 'none', 'important');
+                    return;
+                }
+
+                const title = row.querySelector('.fw-bold').innerText.toLowerCase();
+                const msg = row.querySelector('.notification-message-text').innerText.toLowerCase();
+                const type = row.getAttribute('data-type');
+                const isRead = row.getAttribute('data-read') === 'true';
+
+                const matchesSearch = title.includes(searchQuery) || msg.includes(searchQuery);
+                
+                let matchesTab = false;
+                if (activeFilter === 'all') matchesTab = true;
+                else if (activeFilter === 'unread') matchesTab = !isRead;
+                else if (activeFilter === 'approvals') matchesTab = (type === 'Approval');
+                else if (activeFilter === 'assignments') matchesTab = (type === 'Assignment');
+                else if (activeFilter === 'others') matchesTab = (type !== 'Approval' && type !== 'Assignment');
+
+                if (matchesSearch && matchesTab) {
+                    row.style.setProperty('display', 'flex', 'important');
+                    visibleCount++;
+                } else {
+                    row.style.setProperty('display', 'none', 'important');
+                }
+            });
+
+            const noNotif = document.getElementById('noNotificationsView');
+            if (visibleCount === 0) {
+                if (noNotif) noNotif.classList.remove('d-none');
+            } else {
+                if (noNotif) noNotif.classList.add('d-none');
+            }
+        }
+
+        // Search Input Listener
+        if (searchInput) {
+            searchInput.addEventListener('input', function(e) {
+                searchQuery = e.target.value.trim().toLowerCase();
+                applyFilters();
+            });
+        }
+
+        // Tab Filter Buttons Click Listeners
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                tabButtons.forEach(b => b.classList.remove('active-tab-filter'));
+                this.classList.add('active-tab-filter');
+                activeFilter = this.getAttribute('data-filter');
+                applyFilters();
+            });
+        });
+
+        // Initialize Row interactions
+        function initRowListeners() {
+            const rows = document.querySelectorAll('.notification-row');
+            rows.forEach(row => {
+                const readBtn = row.querySelector('.mark-single-read-btn');
+                const deleteBtn = row.querySelector('.delete-single-btn');
+                const id = row.getAttribute('data-id');
+
+                // Mark single read
+                if (readBtn) {
+                    readBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        fetch(`/notifications/api/${id}/read`, { method: 'POST' })
+                            .then(r => r.json())
+                            .then(data => {
+                                if (data.success) {
+                                    row.classList.remove('unread-bg');
+                                    row.setAttribute('data-read', 'true');
+                                    const badge = row.querySelector('.bg-primary');
+                                    if (badge) badge.remove();
+                                    readBtn.remove();
+                                    
+                                    // Update counters
+                                    updateFilterCounters();
+                                    applyFilters();
+                                    
+                                    // Trigger global count update in navbar bell
+                                    if (window.fetchRecentNotifications) {
+                                        window.fetchRecentNotifications();
+                                    }
+                                }
+                            });
+                    });
+                }
+
+                // Delete single notification with smooth animation
+                if (deleteBtn) {
+                    deleteBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (confirm('هل أنت متأكد من رغبتك في حذف هذا التنبيه نهائياً؟')) {
+                            fetch(`/notifications/api/${id}/delete`, { method: 'POST' })
+                                .then(r => r.json())
+                                .then(data => {
+                                    if (data.success) {
+                                        row.classList.add('fade-out-item');
+                                        setTimeout(() => {
+                                            row.remove();
+                                            updateFilterCounters();
+                                            applyFilters();
+                                            if (window.fetchRecentNotifications) {
+                                                window.fetchRecentNotifications();
+                                            }
+                                        }, 300);
+                                    }
+                                });
+                        }
+                    });
+                }
+
+                // Click on row redirects to related ticket (if applicable) or marks as read automatically
+                row.addEventListener('click', function(e) {
+                    if (e.target.closest('button') || e.target.closest('a')) return;
+                    
+                    const ticketLink = row.querySelector('a[href^="/tickets/"]');
+                    if (ticketLink) {
+                        ticketLink.click();
+                    } else {
+                        // Mark as read and keep on page
+                        if (readBtn) {
+                            readBtn.click();
+                        }
+                    }
+                });
+            });
+        }
+
+        // Mark All as Read Action
+        if (markAllBtn) {
+            markAllBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                fetch('/notifications/api/read-all', { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            const rows = document.querySelectorAll('.notification-row');
+                            rows.forEach(row => {
+                                row.classList.remove('unread-bg');
+                                row.setAttribute('data-read', 'true');
+                                const badge = row.querySelector('.bg-primary');
+                                if (badge) badge.remove();
+                                const readBtn = row.querySelector('.mark-single-read-btn');
+                                if (readBtn) readBtn.remove();
+                            });
+                            updateFilterCounters();
+                            applyFilters();
+                            if (window.fetchRecentNotifications) {
+                                window.fetchRecentNotifications();
+                            }
+                        }
+                    });
+            });
+        }
+
+        // Delete All Notifications Action
+        if (deleteAllBtn) {
+            deleteAllBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                if (confirm('هل أنت متأكد تماماً من رغبتك في مسح وإزالة كافة التنبيهات والرسائل نهائياً؟ لا يمكن التراجع عن هذا الإجراء.')) {
+                    fetch('/notifications/api/delete-all', { method: 'POST' })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.success) {
+                                const list = document.getElementById('allNotificationsList');
+                                if (list) {
+                                    list.classList.add('fade-out-item');
+                                    setTimeout(() => {
+                                        list.innerHTML = '';
+                                        updateFilterCounters();
+                                        applyFilters();
+                                        if (window.fetchRecentNotifications) {
+                                            window.fetchRecentNotifications();
+                                        }
+                                    }, 300);
+                                }
+                            }
+                        });
+                }
+            });
+        }
+
+        // Bootstrapping
+        initRowListeners();
+        updateFilterCounters();
+    });
+</script>
+{% endblock %}

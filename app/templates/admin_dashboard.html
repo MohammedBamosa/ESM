@@ -1,0 +1,607 @@
+{% extends "base.html" %}
+
+{% block title %}لوحة التحكم وإدارة كتل الخدمات (ESM) - نظام الدعم الموحد{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Main Dashboard Title -->
+    <div class="col-12 mb-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="fw-bold text-cairo text-slate-800 m-0"><i class="bi bi-sliders2 text-primary me-2"></i> لوحة إدارة كتل الخدمات (ESM Control Panel)</h2>
+            <p class="text-muted small m-0">تتيح لك هذه اللوحة تهيئة كتل الخدمات وأقسام الدعم، وبناء النماذج الذكية وقواعد التسيير الديناميكية بدون تعديل الأكواد.</p>
+        </div>
+    </div>
+
+    <!-- Admin Nav Tabs (Bento Style) -->
+    <div class="col-12 mb-4">
+        <ul class="nav nav-pills bg-white p-2 rounded-4 shadow-sm border border-slate-100 d-flex gap-2" id="adminTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active px-4 py-2.5 rounded-3 fw-bold text-cairo d-flex align-items-center gap-2" id="services-tab" data-bs-toggle="pill" data-bs-target="#services-pane" type="button" role="tab">
+                    <i class="bi bi-folder-fill"></i> كتل وأقسام الخدمات
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link px-4 py-2.5 rounded-3 fw-bold text-cairo d-flex align-items-center gap-2" id="request-types-tab" data-bs-toggle="pill" data-bs-target="#request-types-pane" type="button" role="tab">
+                    <i class="bi bi-tags-fill"></i> أنواع الطلبات والنماذج
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link px-4 py-2.5 rounded-3 fw-bold text-cairo d-flex align-items-center gap-2" id="workflows-tab" data-bs-toggle="pill" data-bs-target="#workflows-pane" type="button" role="tab">
+                    <i class="bi bi-diagram-3-fill"></i> محرك سير العمل (Workflows)
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link px-4 py-2.5 rounded-3 fw-bold text-cairo d-flex align-items-center gap-2" id="assignments-tab" data-bs-toggle="pill" data-bs-target="#assignments-pane" type="button" role="tab">
+                    <i class="bi bi-person-badge-fill"></i> قواعد التعيين التلقائي (Routing)
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="adminTabsContent">
+        
+        <!-- Tab 1: Services Panel -->
+        <div class="tab-pane fade show active" id="services-pane" role="tabpanel" tabindex="0">
+            <div class="card p-4 shadow-sm border-0 mb-4" style="border-radius: 16px;">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h5 class="fw-bold text-slate-800 m-0 text-cairo"><i class="bi bi-folder2-open text-primary me-2"></i> إدارة أقسام وكتل الخدمات</h5>
+                        <p class="text-muted small m-0">قم بتعريف الإدارات الخدمية النشطة في المنصة وتحديث مظهرها وأيقوناتها.</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm px-4 py-2 rounded-3 fw-bold text-cairo" data-bs-toggle="modal" data-bs-target="#createServiceModal">
+                        <i class="bi bi-plus-lg"></i> إضافة قسم خدمة جديد
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>الأيقونة</th>
+                                <th>اسم قسم الخدمة</th>
+                                <th>وصف الخدمة</th>
+                                <th>الحالة</th>
+                                <th class="text-center">العمليات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in services %}
+                            <tr>
+                                <td>
+                                    <div class="bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                        <i class="bi {{ s.icon if s.icon else 'bi-gear' }} fs-5"></i>
+                                    </div>
+                                </td>
+                                <td class="fw-bold text-slate-800">{{ s.name }}</td>
+                                <td class="text-muted small text-truncate" style="max-width: 300px;">{{ s.description if s.description else 'لا يوجد وصف مضاف' }}</td>
+                                <td>
+                                    {% if s.is_active %}
+                                    <span class="badge bg-success"><i class="bi bi-check-circle"></i> نشط</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary"><i class="bi bi-slash-circle"></i> معطل</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <button class="btn btn-outline-primary btn-xs px-2.5 py-1 rounded" data-bs-toggle="modal" data-bs-target="#editServiceModal{{ s.id }}">تعديل</button>
+                                        <form action="/admin/services/{{ s.id }}/delete" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف هذا القسم؟ سيتم حذف كافة الطلبات التابعة له أيضاً.');">
+                                            <button type="submit" class="btn btn-outline-danger btn-xs px-2.5 py-1 rounded">حذف</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- Edit Service Modal -->
+                            <div class="modal fade" id="editServiceModal{{ s.id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content text-right text-end">
+                                        <form action="/admin/services/{{ s.id }}/edit" method="POST">
+                                            <div class="modal-header bg-light">
+                                                <h5 class="modal-title fw-bold text-cairo"><i class="bi bi-pencil-square text-primary me-2"></i> تعديل بيانات قسم الخدمة</h5>
+                                                <button type="button" class="btn-close ms-auto me-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">اسم الخدمة (باللغة العربية)</label>
+                                                    <input type="text" class="form-control" name="name" value="{{ s.name }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">شرح ووصف موجز</label>
+                                                    <textarea class="form-control" name="description" rows="3">{{ s.description }}</textarea>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">أيقونة الخدمة (Bootstrap Icon Class)</label>
+                                                    <input type="text" class="form-control" name="icon" value="{{ s.icon }}" placeholder="مثال: bi-laptop">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">حالة التفعيل</label>
+                                                    <select class="form-select" name="is_active">
+                                                        <option value="true" {% if s.is_active %}selected{% endif %}>نشط (متاح للموظفين)</option>
+                                                        <option value="false" {% if not s.is_active %}selected{% endif %}>معطل</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer justify-content-between">
+                                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+                                                <button type="submit" class="btn btn-primary px-4">حفظ التغييرات</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Request Types Panel -->
+        <div class="tab-pane fade" id="request-types-pane" role="tabpanel" tabindex="0">
+            <div class="card p-4 shadow-sm border-0 mb-4" style="border-radius: 16px;">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h5 class="fw-bold text-slate-800 m-0 text-cairo"><i class="bi bi-tags text-primary me-2"></i> أنواع طلبات الخدمات ونماذج الحقول</h5>
+                        <p class="text-muted small m-0">قم بتخصيص أنواع الطلبات الفرعية، وحدد مستويات الاعتماد والتحقق الخاصة بنموذج كل طلب.</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm px-4 py-2 rounded-3 fw-bold text-cairo" data-bs-toggle="modal" data-bs-target="#createRequestTypeModal">
+                        <i class="bi bi-plus-lg"></i> إضافة نوع طلب جديد
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>قسم الخدمة</th>
+                                <th>نوع الطلب الفرعي</th>
+                                <th>سير العمل المقترن</th>
+                                <th>يحتاج لاعتماد؟</th>
+                                <th>عدد المستويات</th>
+                                <th class="text-center">حقول النموذج</th>
+                                <th class="text-center">العمليات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rt in request_types %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-primary text-xs">{{ rt.service.name }}</span>
+                                </td>
+                                <td class="fw-bold text-slate-800">{{ rt.name }}</td>
+                                <td>
+                                    <span class="text-muted small"><i class="bi bi-diagram-2-fill text-info me-1"></i> {{ rt.workflow.name if rt.workflow else 'افتراضي' }}</span>
+                                </td>
+                                <td>
+                                    {% if rt.approval_required %}
+                                    <span class="badge bg-warning"><i class="bi bi-shield-lock-fill"></i> نعم (تسيير موافقات)</span>
+                                    {% else %}
+                                    <span class="badge bg-success"><i class="bi bi-shield-check"></i> لا (مباشر)</span>
+                                    {% endif %}
+                                </td>
+                                <td class="font-mono text-center">{{ rt.approval_levels if rt.approval_required else '-' }}</td>
+                                <td class="text-center">
+                                    <a href="/admin/request-types/{{ rt.id }}/fields" class="btn btn-outline-info btn-xs px-3 rounded py-1 font-bold">
+                                        <i class="bi bi-ui-checks"></i> مصمم الحقول ({{ rt.fields|length }})
+                                    </a>
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <button class="btn btn-outline-primary btn-xs px-2.5 py-1 rounded" data-bs-toggle="modal" data-bs-target="#editRequestTypeModal{{ rt.id }}">تعديل</button>
+                                        <form action="/admin/request-types/{{ rt.id }}/delete" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف هذا النوع؟ سيؤثر على النماذج المرتبطة.');">
+                                            <button type="submit" class="btn btn-outline-danger btn-xs px-2.5 py-1 rounded">حذف</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- Edit Request Type Modal -->
+                            <div class="modal fade" id="editRequestTypeModal{{ rt.id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content text-right text-end">
+                                        <form action="/admin/request-types/{{ rt.id }}/edit" method="POST">
+                                            <div class="modal-header bg-light">
+                                                <h5 class="modal-title fw-bold text-cairo"><i class="bi bi-pencil-square text-primary me-2"></i> تعديل إعدادات نوع الطلب</h5>
+                                                <button type="button" class="btn-close ms-auto me-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">قسم الخدمة الرئيسي</label>
+                                                    <select class="form-select" name="service_id" required>
+                                                        {% for s in services %}
+                                                        <option value="{{ s.id }}" {% if s.id == rt.service_id %}selected{% endif %}>{{ s.name }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">اسم نوع الطلب (باللغة العربية)</label>
+                                                    <input type="text" class="form-control" name="name" value="{{ rt.name }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">شرح موجز ووصف للموظفين</label>
+                                                    <textarea class="form-control" name="description" rows="2">{{ rt.description }}</textarea>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">سير العمل المرتبط (Workflow)</label>
+                                                    <select class="form-select" name="workflow_id">
+                                                        <option value="">-- سير العمل الافتراضي --</option>
+                                                        {% for wf in workflows %}
+                                                        <option value="{{ wf.id }}" {% if wf.id == rt.workflow_id %}selected{% endif %}>{{ wf.name }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">هل يتطلب اعتماد وموافقة؟</label>
+                                                    <select class="form-select" name="approval_required">
+                                                        <option value="true" {% if rt.approval_required %}selected{% endif %}>نعم (يمر على الإدارة المباشرة أولاً)</option>
+                                                        <option value="false" {% if not rt.approval_required %}selected{% endif %}>لا (مباشر للدعم الفني)</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">عدد مستويات الموافقات المطلوبة</label>
+                                                    <input type="number" class="form-control" name="approval_levels" value="{{ rt.approval_levels }}" min="1" max="5">
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer justify-content-between">
+                                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+                                                <button type="submit" class="btn btn-primary px-4">حفظ التغييرات</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Workflows Panel -->
+        <div class="tab-pane fade" id="workflows-pane" role="tabpanel" tabindex="0">
+            <div class="card p-4 shadow-sm border-0 mb-4" style="border-radius: 16px;">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h5 class="fw-bold text-slate-800 m-0 text-cairo"><i class="bi bi-diagram-3 text-primary me-2"></i> إدارة مسارات ومراحل سير العمل (Workflow Engine)</h5>
+                        <p class="text-muted small m-0">تحديد مراحل المعاملات والمحطات التي تقف عندها طلبات الموظفين ديناميكياً.</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm px-4 py-2 rounded-3 fw-bold text-cairo" data-bs-toggle="modal" data-bs-target="#createWorkflowModal">
+                        <i class="bi bi-plus-lg"></i> إضافة سير عمل جديد
+                    </button>
+                </div>
+
+                {% for wf in workflows %}
+                <div class="border rounded-3 p-3 mb-3 bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h6 class="fw-bold text-slate-800 m-0">{{ wf.name }}</h6>
+                            <span class="text-muted small">{{ wf.description }}</span>
+                        </div>
+                        <button class="btn btn-outline-primary btn-xs px-3 rounded" data-bs-toggle="modal" data-bs-target="#addStageModal{{ wf.id }}">إضافة مرحلة للخطوات</button>
+                    </div>
+
+                    <!-- Stages visual representation (Dynamic Timeline) -->
+                    <div class="d-flex align-items-center flex-wrap gap-2 py-2">
+                        {% for stage in wf.stages %}
+                        <div class="d-flex align-items-center">
+                            <div class="bg-white border rounded px-3 py-2 text-center text-slate-700 font-bold text-xs shadow-xs" style="min-width: 110px;">
+                                <div class="text-primary font-mono text-xs mb-1">خطوة {{ stage.stage_order }}</div>
+                                {{ stage.name }}
+                            </div>
+                            {% if not loop.last %}
+                            <i class="bi bi-arrow-left text-muted px-2 fs-5"></i>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Modal: Add Stage to workflow -->
+                <div class="modal fade" id="addStageModal{{ wf.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content text-right text-end">
+                            <form action="/admin/workflows/{{ wf.id }}/stages/add" method="POST">
+                                <div class="modal-header bg-light">
+                                    <h5 class="modal-title fw-bold text-cairo"><i class="bi bi-plus-circle-fill text-primary me-2"></i> إضافة مرحلة سير عمل جديدة</h5>
+                                    <button type="button" class="btn-close ms-auto me-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">اسم الخطوة / المرحلة (باللغة العربية)</label>
+                                        <input type="text" class="form-control" name="name" placeholder="مثال: قيد المراجعة الفنية" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">الحالة المقترنة بالنظام</label>
+                                        <select class="form-select" name="status_value" required>
+                                            <option value="New">جديد (New)</option>
+                                            <option value="Pending_Approval">قيد الاعتماد (Pending Approval)</option>
+                                            <option value="Assigned">تم التعيين والفرز (Assigned)</option>
+                                            <option value="In_Progress">قيد التنفيذ (In Progress)</option>
+                                            <option value="Completed">مكتمل ومغلق (Completed)</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">رقم ترتيب المرحلة التتابعي</label>
+                                        <input type="number" class="form-control" name="stage_order" value="{{ wf.stages|length + 1 }}" required>
+                                    </div>
+                                </div>
+                                <div class="modal-footer justify-content-between">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+                                    <button type="submit" class="btn btn-primary px-4">إضافة المرحلة</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Tab 4: Assignments Panel -->
+        <div class="tab-pane fade" id="assignments-pane" role="tabpanel" tabindex="0">
+            <div class="card p-4 shadow-sm border-0 mb-4" style="border-radius: 16px;">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h5 class="fw-bold text-slate-800 m-0 text-cairo"><i class="bi bi-signpost-split text-primary me-2"></i> محرك قواعد التعيين والتوجيه التلقائي (Routing Matrix)</h5>
+                        <p class="text-muted small m-0">توجيه التذاكر والطلبات تلقائياً لفني أو مهندس دعم معين بناءً على نوع القسم، الإدارة الطالبة، أو نوع المعاملة.</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm px-4 py-2 rounded-3 fw-bold text-cairo" data-bs-toggle="modal" data-bs-target="#createAssignmentModal">
+                        <i class="bi bi-plus-lg"></i> إضافة قاعدة توجيه
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>كتلة الخدمة</th>
+                                <th>نوع الطلب</th>
+                                <th>الإدارة الطالبة (المصدر)</th>
+                                <th>درجة الأولوية</th>
+                                <th>المهندس المعين (الوجهة)</th>
+                                <th class="text-center">العمليات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in assignment_rules %}
+                            <tr>
+                                <td>{{ r.service.name if r.service else 'أي قسم' }}</td>
+                                <td>{{ r.request_type.name if r.request_type else 'أي طلب فرعي' }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ r.department if r.department else 'كافة الإدارات' }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-slate-700 border">{{ r.priority if r.priority else 'جميع الأولويات' }}</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 28px; height: 28px; font-size: 10px;">
+                                            {{ r.assigned_to.full_name[0] }}
+                                        </div>
+                                        <span class="fw-semibold text-slate-800 small">{{ r.assigned_to.full_name }}</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <form action="/admin/assignments/{{ r.id }}/delete" method="POST" onsubmit="return confirm('هل تريد إزالة قاعدة التوجيه هذه؟');">
+                                        <button type="submit" class="btn btn-outline-danger btn-xs px-2.5 py-1 rounded">إلغاء القاعدة</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Modal: Create Service -->
+<div class="modal fade" id="createServiceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-right text-end">
+            <form action="/admin/services/create" method="POST">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-cairo"><i class="bi bi-folder-plus text-primary me-2"></i> إضافة قسم خدمة جديد</h5>
+                    <button type="button" class="btn-close ms-auto me-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">اسم الخدمة (باللغة العربية)</label>
+                        <input type="text" class="form-control" name="name" placeholder="مثال: الشؤون القانونية والمحاماة" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">شرح وتوضيح للخدمة للموظفين</label>
+                        <textarea class="form-control" name="description" rows="3" placeholder="مراجعة وتوثيق كافة المعاملات القانونية والمذكرات..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">أيقونة الخدمة (Bootstrap Icon Class)</label>
+                        <input type="text" class="form-control" name="icon" value="bi-gear" placeholder="مثال: bi-briefcase">
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary px-4">إضافة الخدمة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Create Request Type -->
+<div class="modal fade" id="createRequestTypeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-right text-end">
+            <form action="/admin/request-types/create" method="POST">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-cairo"><i class="bi bi-tag-fill text-primary me-2"></i> إضافة نوع طلب فرعي جديد</h5>
+                    <button type="button" class="btn-close ms-auto me-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">قسم الخدمة الرئيسي</label>
+                        <select class="form-select" name="service_id" required>
+                            <option value="" disabled selected>-- اختر الخدمة --</option>
+                            {% for s in services %}
+                            <option value="{{ s.id }}">{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">اسم الطلب الفرعي</label>
+                        <input type="text" class="form-control" name="name" placeholder="مثال: طلب سلفة مالية عاجلة" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">الوصف والتوجيهات</label>
+                        <textarea class="form-control" name="description" rows="2" placeholder="طلب سحب مبلغ مالي كقرض حسن للموظف..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">سير العمل المقترن (Workflow)</label>
+                        <select class="form-select" name="workflow_id">
+                            <option value="">-- سير العمل الافتراضي --</option>
+                            {% for wf in workflows %}
+                            <option value="{{ wf.id }}">{{ wf.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">هل يتطلب موافقة واعتماد؟</label>
+                        <select class="form-select" name="approval_required">
+                            <option value="true">نعم (يتطلب موافقة الإدارة قبل البدء)</option>
+                            <option value="false" selected>لا (مباشر للدعم والحل)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">مستويات الموافقات (Levels)</label>
+                        <input type="number" class="form-control" name="approval_levels" value="1" min="1" max="5">
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary px-4">حفظ الطلب</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Create Workflow -->
+<div class="modal fade" id="createWorkflowModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-right text-end">
+            <form action="/admin/workflows/create" method="POST">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-cairo"><i class="bi bi-diagram-3-fill text-primary me-2"></i> إضافة مسار سير عمل جديد</h5>
+                    <button type="button" class="btn-close ms-auto me-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">اسم سير العمل</label>
+                        <input type="text" class="form-control" name="name" placeholder="مثال: سير موافقات الطلبات الطبية" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">الشرح والغرض</label>
+                        <textarea class="form-control" name="description" rows="3" placeholder="سير العمل مخصص للتحقق من التأمين الطبي والاعتمادات..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary px-4">إنشاء سير العمل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Create Assignment Rule -->
+<div class="modal fade" id="createAssignmentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content text-right text-end">
+            <form action="/admin/assignments/create" method="POST">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-cairo"><i class="bi bi-signpost-split-fill text-primary me-2"></i> إضافة قاعدة توجيه وتعيين جديدة</h5>
+                    <button type="button" class="btn-close ms-auto me-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">قسم الخدمة المحدد</label>
+                            <select class="form-select" name="service_id">
+                                <option value="0">-- أي قسم (All) --</option>
+                                {% for s in services %}
+                                <option value="{{ s.id }}">{{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">نوع الطلب المحدد</label>
+                            <select class="form-select" name="request_type_id">
+                                <option value="0">-- أي نوع طلب (All) --</option>
+                                {% for rt in request_types %}
+                                <option value="{{ rt.id }}">{{ rt.name }} ({{ rt.service.name }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">الإدارة الطالبة (المصدر)</label>
+                            <select class="form-select" name="department">
+                                <option value="all">-- من كافة الإدارات (All) --</option>
+                                <option value="المالية">المالية</option>
+                                <option value="الموارد البشرية">الموارد البشرية</option>
+                                <option value="المبيعات">المبيعات</option>
+                                <option value="المشتريات">المشتريات</option>
+                                <option value="تقنية المعلومات">تقنية المعلومات</option>
+                                <option value="الإدارة العامة">الإدارة العامة</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">درجة أولوية التذكرة</label>
+                            <select class="form-select" name="priority">
+                                <option value="all">-- كافة مستويات الخطورة (All) --</option>
+                                <option value="منخفض">منخفض</option>
+                                <option value="متوسط">متوسط</option>
+                                <option value="عالي">عالي</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">تعيين التذكرة تلقائياً إلى المهندس / الفني (الوجهة)</label>
+                        <select class="form-select" name="assigned_to_id" required>
+                            <option value="" disabled selected>-- اختر فني الدعم المسؤول --</option>
+                            {% for u in users %}
+                            {% if u.role in ['IT Support', 'Admin'] %}
+                            <option value="{{ u.id }}">{{ u.full_name }} ({{ u.role }} - {{ u.department }})</option>
+                            {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary px-4">تفعيل قاعدة التوجيه</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Keep active tab on refresh using URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    const tabParam = urlParams.get('tab');
+    if (tabParam) {
+        const tabButton = document.querySelector(`#${tabParam}-tab`);
+        if (tabButton) {
+            // Trigger bootstrap tab show
+            const tab = new bootstrap.Tab(tabButton);
+            tab.show();
+        }
+    }
+});
+</script>
+{% endblock %}

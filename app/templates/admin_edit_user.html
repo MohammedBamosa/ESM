@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}تعديل بيانات المستخدم - نظام الدعم الفني{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card p-4">
+            <div class="d-flex align-items-center gap-3 mb-4" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 1.5rem;">
+                <a href="/auth/admin/users" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-right"></i> عودة</a>
+                <div>
+                    <h3 class="fw-bold text-cairo text-dark mb-0">تعديل حساب المستخدم</h3>
+                    <p class="text-muted small mb-0">المستخدم: <strong class="font-mono text-primary">{{ target_user.username }}</strong></p>
+                </div>
+            </div>
+
+            {% if error %}
+            <div class="alert alert-danger d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            {% if success %}
+            <div class="alert alert-success d-flex align-items-center" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>
+                <div>{{ success }}</div>
+            </div>
+            {% endif %}
+
+            <form action="/auth/admin/users/{{ target_user.id }}/edit" method="POST">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">اسم المستخدم (غير قابل للتعديل)</label>
+                    <input type="text" class="form-control bg-light text-muted font-mono" value="{{ target_user.username }}" disabled>
+                </div>
+
+                <div class="mb-3">
+                    <label for="full_name" class="form-label fw-bold">الاسم الكامل (بالعربي)</label>
+                    <input type="text" class="form-control" id="full_name" name="full_name" value="{{ target_user.full_name }}" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label fw-bold">كلمة مرور جديدة (اتركها فارغة لتجنب التغيير)</label>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="••••••••">
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="department" class="form-label fw-bold">القسم</label>
+                        <select class="form-select" id="department" name="department" required>
+                            <option value="المالية" {% if target_user.department == "المالية" %}selected{% endif %}>المالية</option>
+                            <option value="الموارد البشرية" {% if target_user.department == "الموارد البشرية" %}selected{% endif %}>الموارد البشرية</option>
+                            <option value="المبيعات" {% if target_user.department == "المبيعات" %}selected{% endif %}>المبيعات</option>
+                            <option value="المشتريات" {% if target_user.department == "المشتريات" %}selected{% endif %}>المشتريات</option>
+                            <option value="تقنية المعلومات" {% if target_user.department == "تقنية المعلومات" %}selected{% endif %}>تقنية المعلومات</option>
+                            <option value="الإدارة العامة" {% if target_user.department == "الإدارة العامة" %}selected{% endif %}>الإدارة العامة</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="role" class="form-label fw-bold">الصلاحية (الرول)</label>
+                        <select class="form-select" id="role" name="role" required>
+                            <option value="User" {% if target_user.role == "User" %}selected{% endif %}>مستخدم عادي (User)</option>
+                            <option value="Manager" {% if target_user.role == "Manager" %}selected{% endif %}>مدير قسم (Manager)</option>
+                            <option value="IT Support" {% if target_user.role == "IT Support" %}selected{% endif %}>موظف دعم فني (IT Support)</option>
+                            <option value="Admin" {% if target_user.role == "Admin" %}selected{% endif %}>مدير النظام (Admin)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="manager_id" class="form-label fw-bold text-primary">المدير المباشر المعين</label>
+                    <select class="form-select border-primary" id="manager_id" name="manager_id">
+                        <option value="0">-- بدون مدير مباشر --</option>
+                        {% for mgr in managers %}
+                        <option value="{{ mgr.id }}" {% if target_user.manager_id == mgr.id %}selected{% endif %}>{{ mgr.full_name }} ({{ mgr.department }})</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text text-muted" style="font-size: 11px;">تغيير المدير المباشر سيقوم تلقائياً بتوجيه طلبات الموافقات القادمة لهذا الموظف إلى المدير الجديد.</div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="form-check form-switch p-3 bg-light rounded border border-light-subtle d-flex justify-content-between align-items-center">
+                        <label class="form-check-label fw-bold text-dark mb-0 cursor-pointer" for="is_active">
+                            <i class="bi bi-power text-primary me-1"></i> حالة الحساب (نشط ومفعّل)
+                        </label>
+                        <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="is_active" name="is_active" {% if target_user.is_active %}checked{% endif %} style="width: 2.5em; height: 1.25em;">
+                    </div>
+                    <div class="form-text text-muted small mt-1">قم بإلغاء التفعيل لتعطيل دخول هذا المستخدم إلى النظام فوراً وبشكل مؤقت دون حذف بياناته التاريخية.</div>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <a href="/auth/admin/users" class="text-decoration-none small text-secondary">إلغاء والتراجع</a>
+                    <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-circle me-1"></i> حفظ التعديلات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

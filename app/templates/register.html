@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}إنشاء حساب جديد - نظام الدعم الفني{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card p-4">
+            <div class="text-center mb-4">
+                <i class="bi bi-person-plus-fill text-success" style="font-size: 3.5rem;"></i>
+                <h3 class="mt-2 fw-bold text-cairo">إنشاء حساب مستخدم جديد</h3>
+                <p class="text-muted small">يمكنك إضافة مستخدم جديد للنظام، وتعيين رتبته وقسمه لتجربة الصلاحيات المتعددة</p>
+            </div>
+
+            {% if error %}
+            <div class="alert alert-danger d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            {% if success %}
+            <div class="alert alert-success d-flex align-items-center" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>
+                <div>{{ success }}</div>
+            </div>
+            {% endif %}
+
+            <form action="/auth/register" method="POST">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="username" class="form-label fw-bold">اسم المستخدم (بالإنجليزي)</label>
+                        <input type="text" class="form-control" id="username" name="username" placeholder="مثال: ahmad_it" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="password" class="form-label fw-bold">كلمة المرور</label>
+                        <input type="password" class="form-control" id="password" name="password" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="full_name" class="form-label fw-bold">الاسم الكامل (بالعربي)</label>
+                    <input type="text" class="form-control" id="full_name" name="full_name" placeholder="مثال: أحمد عبد الله" required>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="department" class="form-label fw-bold">القسم</label>
+                        <select class="form-select" id="department" name="department" required>
+                            <option value="المالية">المالية</option>
+                            <option value="الموارد البشرية">الموارد البشرية</option>
+                            <option value="المبيعات">المبيعات</option>
+                            <option value="المشتريات">المشتريات</option>
+                            <option value="تقنية المعلومات">تقنية المعلومات</option>
+                            <option value="الإدارة العامة">الإدارة العامة</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="role" class="form-label fw-bold">الصلاحية (الرول)</label>
+                        <select class="form-select" id="role" name="role" required>
+                            <option value="User">مستخدم عادي (User)</option>
+                            <option value="Manager">مدير قسم (Manager)</option>
+                            <option value="IT Support">موظف دعم فني (IT Support)</option>
+                            <option value="Admin">مدير النظام (Admin)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="manager_id" class="form-label fw-bold text-primary">المدير المباشر</label>
+                    <select class="form-select border-primary" id="manager_id" name="manager_id">
+                        <option value="0">-- بدون مدير مباشر --</option>
+                        {% for mgr in managers %}
+                        <option value="{{ mgr.id }}">{{ mgr.full_name }} ({{ mgr.department }})</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text text-muted" style="font-size: 11px;">المدراء المتاحون في القائمة هم فقط من يحملون صلاحية Manager.</div>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <a href="/auth/login" class="text-decoration-none small">لديك حساب بالفعل؟ سجل دخولك</a>
+                    <button type="submit" class="btn btn-success px-4"><i class="bi bi-save me-1"></i> حفظ وإنشاء الحساب</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}طلبات الاعتماد - نظام الدعم الفني{% endblock %}
+
+{% block content %}
+<div class="card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+        <div>
+            <h3 class="fw-bold text-cairo text-dark"><i class="bi bi-shield-exclamation text-warning me-2"></i> طلبات الاعتماد والمعالجة</h3>
+            <p class="text-muted small mb-0">عرض كافة طلبات الموظفين التابعين لك مباشرة والتي تتطلب موافقتك للاستمرار وتحويلها للدعم الفني</p>
+        </div>
+        <span class="badge bg-warning text-dark fs-6 px-3 py-2">{{ tickets|length }} طلبات معلقة</span>
+    </div>
+
+    {% if not tickets %}
+    <div class="text-center py-5 bg-light rounded text-muted">
+        <i class="bi bi-patch-check-fill text-success" style="font-size: 4rem;"></i>
+        <h4 class="fw-bold text-cairo text-dark mt-3">عمل رائع! لا توجد موافقات معلقة</h4>
+        <p class="text-muted small">لقد قمت باعتماد ومعالجة كافة الطلبات الواردة من موظفيك بنجاح.</p>
+    </div>
+    {% else %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col" class="fw-bold text-dark" style="width: 10%;">رقم الطلب</th>
+                    <th scope="col" class="fw-bold text-dark" style="width: 25%;">عنوان الطلب</th>
+                    <th scope="col" class="fw-bold text-dark" style="width: 15%;">مقدم الطلب</th>
+                    <th scope="col" class="fw-bold text-dark" style="width: 15%;">نوع الطلب</th>
+                    <th scope="col" class="fw-bold text-dark" style="width: 10%;">الأولوية</th>
+                    <th scope="col" class="fw-bold text-dark" style="width: 13%;">تاريخ التقديم</th>
+                    <th scope="col" class="fw-bold text-dark text-center" style="width: 12%;">العمليات المباشرة</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tickets %}
+                <tr>
+                    <td class="font-mono text-dark fw-bold">#{{ t.id }}</td>
+                    <td>
+                        <a href="/tickets/{{ t.id }}" class="text-decoration-none fw-bold text-primary">{{ t.title }}</a>
+                        <p class="text-muted small text-truncate mb-0" style="max-width: 300px;">{{ t.description }}</p>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-column">
+                            <span class="fw-bold text-dark">{{ t.creator.full_name }}</span>
+                            <span class="text-muted small">{{ t.creator.department }}</span>
+                        </div>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ t.ticket_type }}</span></td>
+                    <td>
+                        {% if t.priority == "عالي" %}
+                        <span class="badge bg-danger">عالي</span>
+                        {% elif t.priority == "متوسط" %}
+                        <span class="badge bg-warning text-dark">متوسط</span>
+                        {% else %}
+                        <span class="badge bg-success">منخفض</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ t.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        <div class="d-flex gap-1 justify-content-center">
+                            <form action="/tickets/{{ t.id }}/approve" method="POST" class="d-inline">
+                                <button type="submit" class="btn btn-success btn-sm px-2" title="موافقة واعتماد"><i class="bi bi-check-lg"></i></button>
+                            </form>
+                            <form action="/tickets/{{ t.id }}/reject" method="POST" class="d-inline">
+                                <button type="submit" class="btn btn-danger btn-sm px-2" title="رفض وإلغاء"><i class="bi bi-x"></i></button>
+                            </form>
+                            <a href="/tickets/{{ t.id }}" class="btn btn-outline-primary btn-sm px-2" title="تفاصيل"><i class="bi bi-eye"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

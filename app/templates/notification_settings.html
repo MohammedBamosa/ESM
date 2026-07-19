@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}إعدادات التنبيهات والرسائل{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-2" dir="rtl">
+    <!-- عنوان الصفحة -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-slate-800 m-0 text-cairo"><i class="bi bi-gear-wide-connected text-primary me-2"></i> إعدادات التنبيهات</h4>
+            <p class="text-muted text-xs m-0 mt-1">تخصيص قنوات ونوع التنبيهات التي ترغب باستلامها من النظام.</p>
+        </div>
+        <a href="/notifications" class="btn btn-outline-secondary btn-sm px-3 d-flex align-items-center gap-1">
+            <i class="bi bi-arrow-right"></i>
+            <span>العودة لمركز الإشعارات</span>
+        </a>
+    </div>
+
+    <!-- رسالة النجاح -->
+    {% if success %}
+    <div class="alert alert-success d-flex align-items-center border-0 py-2.5 px-3 mb-4 text-xs font-semibold" style="border-radius: 8px; background: #ecfdf5; color: #065f46;" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        <div>{{ success }}</div>
+    </div>
+    {% endif %}
+
+    <!-- كرت الإعدادات -->
+    <div class="row text-right text-end">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="fw-bold text-slate-800 m-0 text-cairo"><i class="bi bi-sliders me-1"></i> قنوات استلام التنبيهات والرسائل اللحظية</h6>
+                </div>
+                <div class="card-body py-4 px-4">
+                    <form action="/notifications/settings" method="POST">
+                        
+                        <!-- إشعارات المتصفح -->
+                        <div class="d-flex align-items-start justify-content-between pb-3 mb-3 border-bottom">
+                            <div class="pe-3" style="text-align: right; margin-left: auto;">
+                                <label class="fw-bold text-slate-800 d-block mb-1" style="font-size: 0.9rem;" for="browser_notifications">
+                                    <i class="bi bi-browser-chrome text-primary me-1"></i> تنبيهات المتصفح (Push Notifications)
+                                </label>
+                                <span class="text-slate-500 text-xs" style="font-size: 0.75rem; line-height: 1.4;">عرض نوافذ منبثقة على سطح المكتب عند ورود إشعار جديد حتى لو كانت نافذة النظام مصغرة.</span>
+                            </div>
+                            <div class="form-check form-switch p-0 m-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="browser_notifications" name="browser_notifications" style="width: 2.5em; height: 1.25em; cursor: pointer;" {% if settings.browser_notifications %}checked{% endif %}>
+                            </div>
+                        </div>
+
+                        <!-- إشعارات داخل التطبيق -->
+                        <div class="d-flex align-items-start justify-content-between pb-3 mb-3 border-bottom">
+                            <div class="pe-3" style="text-align: right; margin-left: auto;">
+                                <label class="fw-bold text-slate-800 d-block mb-1" style="font-size: 0.9rem;" for="in_app_notifications">
+                                    <i class="bi bi-bell-fill text-warning me-1"></i> تنبيهات منسدلة الجرس (In-App Center)
+                                </label>
+                                <span class="text-slate-500 text-xs" style="font-size: 0.75rem; line-height: 1.4;">إظهار مؤشر أحمر على جرس التنبيهات في شريط الملاحة العلوي وتحديث قائمة الإشعارات تلقائياً.</span>
+                            </div>
+                            <div class="form-check form-switch p-0 m-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="in_app_notifications" name="in_app_notifications" style="width: 2.5em; height: 1.25em; cursor: pointer;" {% if settings.in_app_notifications %}checked{% endif %}>
+                            </div>
+                        </div>
+
+                        <!-- رنات الصوت اللحظية -->
+                        <div class="d-flex align-items-start justify-content-between pb-4 mb-4">
+                            <div class="pe-3" style="text-align: right; margin-left: auto;">
+                                <label class="fw-bold text-slate-800 d-block mb-1" style="font-size: 0.9rem;" for="sound_notifications">
+                                    <i class="bi bi-volume-up-fill text-success me-1"></i> رنين التنبيه الصوتي (Sound Chime)
+                                </label>
+                                <span class="text-slate-500 text-xs" style="font-size: 0.75rem; line-height: 1.4;">تشغيل رنة تنبيه صوتية خفيفة وهادئة عند استلام أي تحديث جديد أو تعليق أو اعتماد.</span>
+                            </div>
+                            <div class="form-check form-switch p-0 m-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="sound_notifications" name="sound_notifications" style="width: 2.5em; height: 1.25em; cursor: pointer;" {% if settings.sound_notifications %}checked{% endif %}>
+                            </div>
+                        </div>
+
+                        <!-- زر الحفظ -->
+                        <div class="d-flex justify-content-end gap-2 pt-2">
+                            <button type="submit" class="btn btn-primary px-4 py-2 text-sm font-bold rounded-lg"><i class="bi bi-check2-circle"></i> حفظ الإعدادات المفضلة</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
